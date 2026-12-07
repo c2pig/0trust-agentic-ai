@@ -8,13 +8,46 @@ on:
 permissions: {}
 
 jobs:
-  ci:
+  test-and-build:
+    name: Typecheck, Test & Build
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: read
-    uses: c2pig/0trust.dev/.github/workflows/reusable-lab-ci.yml@a69c5c0c46399cc6507291f4c111dfec526dd5fc # main
-    with:
-      run_terraform_validate: false
-    secrets:
-      MANAGED_INFRA_READ_TOKEN: ${{ secrets.MANAGED_INFRA_READ_TOKEN }}
-      NPM_PACKAGES_TOKEN: ${{ secrets.NPM_PACKAGES_TOKEN }}
+    steps:
+      - name: Harden Runner (Egress Audit)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Flagship 1 repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Checkout @c2pig/* workspace packages from 0trust.dev
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: c2pig/0trust.dev
+          path: .0trust-dev
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - name: Install & build @c2pig/* workspace packages
+        run: |
+          npm --prefix .0trust-dev ci --no-audit --no-fund
+          npm --prefix .0trust-dev run build:packages
+          ln -s "$PWD/.0trust-dev/node_modules" "$PWD/node_modules"
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit, API, and M1–M4 mission tests
+        run: node --test tests/gateway.test.ts
+
+      - name: Build production SPA & Cloud Run server bundle
+        run: npm run build
