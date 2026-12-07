@@ -8,6 +8,8 @@ RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
 
 COPY tsconfig.server.json ./
 COPY server ./server
+COPY services ./services
+COPY policies ./policies
 COPY functions ./functions
 COPY src ./src
 RUN npm run build:server
@@ -25,6 +27,7 @@ RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
     npm cache clean --force
 
 COPY --from=builder --chown=node:node /app/dist-server ./dist-server
+COPY --from=builder --chown=node:node /app/policies/mcp_gateway.wasm ./policies/mcp_gateway.wasm
 
 USER node
 EXPOSE 8080
