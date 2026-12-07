@@ -274,6 +274,7 @@ export async function executeAgentActionVia7Planes(input: {
         message: summary,
         userPrompt: trimmedPrompt,
         assistantReply: `FinCore Assistant is currently offline under Level 3 Global Quarantine (HTTP 503 AGENT_QUARANTINED).`,
+        isConversational: true,
         payload: { jsonrpc: '2.0', error: { code: -32503, status: 503, reason: 'AGENT_QUARANTINED', message: summary } },
         event,
         state: input.state
@@ -322,6 +323,7 @@ export async function executeAgentActionVia7Planes(input: {
         message: summary,
         userPrompt: trimmedPrompt,
         assistantReply: `Your FinCore Assistant session has been revoked via Level 2 CAEP (HTTP 401 SESSION_REVOKED).`,
+        isConversational: true,
         payload: { jsonrpc: '2.0', error: { code: -32401, status: 401, reason: 'SESSION_REVOKED', message: summary } },
         event,
         state: input.state

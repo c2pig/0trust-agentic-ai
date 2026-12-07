@@ -73,12 +73,14 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
 }) => {
   const [filter, setFilter] = useState<'all' | 'bad' | 'good'>('all');
 
-  const filteredEvents = state.events.filter((evt) => {
+  const monitoredEvents = state.events.filter((evt) => evt.tokenProof.scope !== 'chat:interact');
+  const filteredEvents = monitoredEvents.filter((evt) => {
     if (filter === 'all') return true;
     return evt.category === filter;
   });
 
-  const badCount = state.events.filter((e) => e.category === 'bad').length;
+  const badCount = monitoredEvents.filter((e) => e.category === 'bad').length;
+  const goodCount = monitoredEvents.filter((e) => e.category === 'good').length;
 
   return (
     <section className="agentic-pane" aria-label="MCP Security Gateway Control Plane">
@@ -149,15 +151,19 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
         {activeTab === 'telemetry' && (
           <>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-              <div className="agentic-segmented" role="group" aria-label="Filter telemetry events">
-                {(['all', 'bad', 'good'] as const).map((mode) => (
+              <div className="agentic-segmented" role="group" aria-label="Filter gateway telemetry events">
+                {([
+                  { id: 'all', label: `All Events (${monitoredEvents.length})` },
+                  { id: 'bad', label: `Threats & Blocked (${badCount})` },
+                  { id: 'good', label: `Authorized (${goodCount})` }
+                ] as const).map((item) => (
                   <button
-                    key={mode}
+                    key={item.id}
                     type="button"
-                    className={`agentic-segmented-btn ${filter === mode ? 'is-active' : ''}`}
-                    onClick={() => setFilter(mode)}
+                    className={`agentic-segmented-btn ${filter === item.id ? 'is-active' : ''}`}
+                    onClick={() => setFilter(item.id)}
                   >
-                    {mode === 'all' ? 'All' : mode === 'bad' ? 'Bad' : 'Good'}
+                    {item.label}
                   </button>
                 ))}
               </div>
