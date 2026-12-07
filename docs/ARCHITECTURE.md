@@ -1,4 +1,4 @@
-# Agentic AI & MCP Security Gateway (`0trust-agentic-ai`)
+# Agentic AI & MCP Security Gateway (`0trust-agentic-ai-security`)
 
 > **Public Route:** `https://new-lab.0trust.dev/agentic-ai`  
 > **API Prefix:** `/api/agentic-ai/*` · **KV Prefix:** `lab:agentic:` (1h TTL)  

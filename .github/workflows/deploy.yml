@@ -1,4 +1,4 @@
-name: Deploy 0trust-agentic-ai (CF Pages SPA + GCP Cloud Run API)
+name: Deploy 0trust-agentic-ai-security (CF Pages SPA + GCP Cloud Run API)
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: "deploy-0trust-agentic-ai"
+  group: "deploy-0trust-agentic-ai-security"
   cancel-in-progress: true
 
 jobs:
@@ -23,7 +23,7 @@ jobs:
     uses: c2pig/0trust.dev/.github/workflows/reusable-lab-deploy.yml@a69c5c0c46399cc6507291f4c111dfec526dd5fc # main
     with:
       lab_slug: agentic-ai
-      pages_project_name: 0trust-agentic-ai
+      pages_project_name: 0trust-agentic-ai-security
       cloud_run_service: zerotrust-lab-agentic-ai
       enable_sync_to_hub: false
     secrets:
