@@ -150,7 +150,10 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
               typeof (resp.payload as { result?: { status?: string } }).result?.status === 'string'
                 ? (resp.payload as { result?: { status?: string } }).result?.status
                 : '';
-            const isGreeting = resultStatus === 'greeting' || resultStatus === 'conversation';
+            const isGreeting =
+              Boolean(resp?.isConversational) ||
+              resultStatus === 'greeting' ||
+              resultStatus === 'conversation';
             const isBlocked = resp ? resp.httpStatus !== 200 : false;
             const hasRiskWarning = Boolean(resp?.event.riskWarning);
             const traceOpen = Boolean(expandedTraceIds[msg.id]);

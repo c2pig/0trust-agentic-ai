@@ -32,17 +32,8 @@ import { MissionBar } from '../components/agentic-ai/MissionBar.tsx';
 type ViewMode = 'split' | 'agent' | 'control-plane';
 type MobileSeatId = 'fincore-agent' | 'ai-secops';
 
-function getOrCreateSessionId(): string {
-  const key = 'agentic_ai_session_id';
-  try {
-    const existing = window.sessionStorage.getItem(key);
-    if (existing) return existing;
-    const generated = `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-    window.sessionStorage.setItem(key, generated);
-    return generated;
-  } catch {
-    return 'sess_browser_default';
-  }
+function createFreshSessionId(): string {
+  return `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
 function createEmptyInitialState(sessionId: string): GatewaySessionState {
@@ -90,7 +81,7 @@ function createEmptyInitialState(sessionId: string): GatewaySessionState {
 }
 
 export const AgenticAiGatewayPage: React.FC = () => {
-  const [sessionId] = useState<string>(() => getOrCreateSessionId());
+  const [sessionId] = useState<string>(() => createFreshSessionId());
   const [state, setState] = useState<GatewaySessionState>(() => createEmptyInitialState(sessionId));
   const [activeUserId, setActiveUserId] = useState<AgentUserId>('sarah.chen');
   const [viewMode, setViewMode] = useState<ViewMode>('split');

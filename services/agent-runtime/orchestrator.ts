@@ -402,6 +402,7 @@ export async function executeAgentActionVia7Planes(input: {
       message: event.summary,
       userPrompt: trimmedPrompt,
       assistantReply,
+      isConversational: true,
       payload: { jsonrpc: '2.0', result: { status: 'conversation', actor: user.email } },
       event,
       state: input.state
