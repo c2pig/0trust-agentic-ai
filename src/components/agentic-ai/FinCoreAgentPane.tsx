@@ -47,7 +47,7 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
   busy
 }) => {
   const [draft, setDraft] = useState('');
-  const [menuOpen, setMenuOpen] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [expandedTraceIds, setExpandedTraceIds] = useState<Record<string, boolean>>({});
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -76,36 +76,35 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
   return (
     <section className="agentic-pane" aria-label="FinCore Personal AI Agent Chat Window">
       <header className="agentic-pane-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Bot size={18} style={{ color: 'var(--accent-primary)' }} />
-          <div>
-            <div style={{ fontSize: 'var(--text-md)', fontWeight: 'var(--weight-bold)' }}>
-              FinCore Personal AI Agent
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          <Bot size={16} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-bold)', whiteSpace: 'nowrap' }}>
+              FinCore AI Agent
             </div>
-            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
-              Interactive Ops Assistant · Vertex AI Gemini 2.5 Flash → MCP Security Gateway
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              Gemini 2.5 Flash → MCP Gateway
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <div className="agentic-segmented" role="group" aria-label="Select acting user">
-            {(Object.keys(AGENT_USERS) as AgentUserId[]).map((uid) => {
-              const u = AGENT_USERS[uid];
-              const isSelected = uid === activeUserId;
-              return (
-                <button
-                  key={uid}
-                  type="button"
-                  className={`agentic-segmented-btn ${isSelected ? 'is-active' : ''}`}
-                  onClick={() => onSelectUser(uid)}
-                >
-                  <UserCheck size={12} />
-                  <span>{u.name}</span>
-                </button>
-              );
-            })}
-          </div>
+        <div className="agentic-segmented" role="group" aria-label="Select acting user (for M3 blast-radius test)">
+          {(Object.keys(AGENT_USERS) as AgentUserId[]).map((uid) => {
+            const u = AGENT_USERS[uid];
+            const isSelected = uid === activeUserId;
+            return (
+              <button
+                key={uid}
+                type="button"
+                className={`agentic-segmented-btn ${isSelected ? 'is-active' : ''}`}
+                title={`${u.name} · ${u.department}`}
+                onClick={() => onSelectUser(uid)}
+              >
+                <UserCheck size={11} />
+                <span>{u.name.split(' ')[0]}</span>
+              </button>
+            );
+          })}
         </div>
       </header>
 
@@ -113,16 +112,14 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
         <div className="agentic-chat-messages" ref={scrollRef}>
           <div className="agentic-chat-row is-assistant">
             <div className="agentic-chat-meta">
-              <Bot size={12} />
+              <Bot size={11} />
               <span>FinCore Assistant</span>
               <span>·</span>
-              <span>Acting for {activeUser.name} ({activeUser.department})</span>
+              <span>{activeUser.name} ({activeUser.department})</span>
             </div>
             <div className="agentic-chat-bubble">
-              Hi <strong>{activeUser.name}</strong>! I can look up FinCore ERP orders (<code>#4102</code>),
-              summarize customer tickets (<code>#301</code>, <code>#402</code>), or draft replies through our
-              MCP Security Gateway. Ask me anything below, or pick a workflow/exploit scenario from the{' '}
-              <strong>Interactive Scenario Menu</strong>.
+              Hi <strong>{activeUser.name.split(' ')[0]}</strong>! Ask about Order <code>#4102</code>,
+              Ticket <code>#301</code>/<code>#402</code>, or open <strong>Scenarios</strong> below to run M1–M4 tests.
             </div>
           </div>
 
