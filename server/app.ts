@@ -1,0 +1,33 @@
+import {
+  createBaseLabApp,
+  verifyRouterSecret,
+  type BaseCloudRunEnv,
+  type StateStore
+} from '@c2pig/lab-runtime';
+import { onRequestPost as invokePost } from './routes/invoke.ts';
+import { onRequestPost as killSwitchPost } from './routes/kill-switch.ts';
+import { onRequestPost as policyPost } from './routes/policy.ts';
+import { onRequestPost as resetPost } from './routes/reset.ts';
+import { onRequestGet as stateGet } from './routes/state.ts';
+
+export { verifyRouterSecret };
+
+export type CloudRunEnv = BaseCloudRunEnv;
+
+export function createCloudRunApp(options?: {
+  env?: CloudRunEnv;
+  kv?: StateStore;
+}) {
+  return createBaseLabApp<CloudRunEnv>({
+    labSlug: 'agentic-ai',
+    env: options?.env,
+    kv: options?.kv,
+    registerRoutes(app, wrap) {
+      app.get('/api/agentic-ai/state', wrap(stateGet));
+      app.post('/api/agentic-ai/invoke', wrap(invokePost));
+      app.post('/api/agentic-ai/policy', wrap(policyPost));
+      app.post('/api/agentic-ai/kill-switch', wrap(killSwitchPost));
+      app.post('/api/agentic-ai/reset', wrap(resetPost));
+    }
+  });
+}
