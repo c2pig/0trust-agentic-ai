@@ -4,17 +4,17 @@
   min-height: 100vh;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  padding-bottom: 52px;
+  padding-bottom: 44px;
 }
 
 .agentic-topbar {
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
-  padding: 8px 16px;
+  padding: 6px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -194,9 +194,9 @@
 .agentic-chat-shell {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 205px);
-  min-height: 360px;
-  max-height: 540px;
+  height: calc(100vh - 230px);
+  min-height: 310px;
+  max-height: 470px;
 }
 
 .agentic-chat-messages {
