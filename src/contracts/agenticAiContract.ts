@@ -182,6 +182,7 @@ export interface InvokeActionResponse {
   message: string;
   userPrompt?: string;
   assistantReply?: string;
+  isConversational?: boolean;
   payload: Record<string, unknown>;
   event: TelemetryEvent;
   state: GatewaySessionState;

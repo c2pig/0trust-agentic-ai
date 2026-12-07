@@ -147,14 +147,14 @@
 }
 
 .agentic-pane-header.is-ops-header {
-  background-color: var(--surface-header-ops-bg, #eef4ff);
-  border-bottom-color: var(--surface-header-ops-border, #dbeafe);
+  background-color: var(--surface-header-ops-bg, #dbeafe);
+  border-bottom-color: var(--surface-header-ops-border, #93c5fd);
   border-top: 3px solid var(--surface-header-ops-accent, #2563eb);
 }
 
 .agentic-pane-header.is-sec-header {
-  background-color: var(--surface-header-sec-bg, #eef6f4);
-  border-bottom-color: var(--surface-header-sec-border, #d1fae5);
+  background-color: var(--surface-header-sec-bg, #d1fae5);
+  border-bottom-color: var(--surface-header-sec-border, #6ee7b7);
   border-top: 3px solid var(--surface-header-sec-accent, #059669);
 }
 
