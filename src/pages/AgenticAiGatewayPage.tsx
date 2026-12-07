@@ -448,7 +448,10 @@ export const AgenticAiGatewayPage: React.FC = () => {
 
       <ForensicDrawer
         event={inspectedEvent}
+        killSwitch={state.killSwitch}
+        busy={busy}
         onClose={() => setInspectedEvent(null)}
+        onToggleKillSwitch={handleToggleKillSwitch}
         onJumpToContainment={() => {
           if (viewMode === 'agent') setViewMode('split');
           setMobileSeat('ai-secops');

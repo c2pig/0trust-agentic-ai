@@ -1,19 +1,38 @@
 import React from 'react';
-import { ArrowRight, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ArrowRight, OctagonAlert, ShieldAlert, ShieldCheck, UserX } from 'lucide-react';
 import { CodeProofBlock, InspectionDrawer, StatusBadge } from '@c2pig/lab-shell';
-import type { TelemetryEvent } from '../../contracts/agenticAiContract.ts';
+import type {
+  AgentUserId,
+  KillSwitchState,
+  McpToolName,
+  TelemetryEvent
+} from '../../contracts/agenticAiContract.ts';
 
 export interface ForensicDrawerProps {
   event: TelemetryEvent | null;
+  killSwitch: KillSwitchState;
+  busy: boolean;
   onClose: () => void;
+  onToggleKillSwitch: (patch: {
+    level: 1 | 2 | 3;
+    toolName?: McpToolName;
+    userId?: AgentUserId;
+    active: boolean;
+  }) => void;
   onJumpToContainment: () => void;
 }
 
 export const ForensicDrawer: React.FC<ForensicDrawerProps> = ({
   event,
+  killSwitch,
+  busy,
   onClose,
+  onToggleKillSwitch,
   onJumpToContainment
 }) => {
+  const isToolFrozen = event ? Boolean(killSwitch.frozenTools[event.toolName]) : false;
+  const isUserRevoked = event ? Boolean(killSwitch.revokedUsers[event.userId]) : false;
+
   return (
     <InspectionDrawer
       open={Boolean(event)}
@@ -29,21 +48,62 @@ export const ForensicDrawer: React.FC<ForensicDrawerProps> = ({
       }
       footer={
         event ? (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
-              Need to isolate this tool or user session?
-            </span>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                onClose();
-                onJumpToContainment();
-              }}
-            >
-              <span>Open 3-Level Kill Switch</span>
-              <ArrowRight size={14} />
-            </button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-semibold)', color: 'var(--text-secondary)' }}>
+                Surgical Containment (Zero Collateral Outage)
+              </span>
+              <button
+                type="button"
+                className="agentic-chat-trace-toggle"
+                style={{ marginTop: 0 }}
+                onClick={() => {
+                  onClose();
+                  onJumpToContainment();
+                }}
+              >
+                <span>All Kill Switches</span>
+                <ArrowRight size={12} />
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={`btn ${isToolFrozen ? 'btn-secondary' : 'btn-primary'}`}
+                disabled={busy}
+                onClick={() =>
+                  onToggleKillSwitch({
+                    level: 1,
+                    toolName: event.toolName,
+                    active: !isToolFrozen
+                  })
+                }
+              >
+                <OctagonAlert size={14} />
+                <span>
+                  {isToolFrozen ? `Unfreeze ${event.toolName}` : `L1 · Freeze ${event.toolName}`}
+                </span>
+              </button>
+              <button
+                type="button"
+                className={`btn ${isUserRevoked ? 'btn-secondary' : 'btn-primary'}`}
+                disabled={busy}
+                onClick={() =>
+                  onToggleKillSwitch({
+                    level: 2,
+                    userId: event.userId,
+                    active: !isUserRevoked
+                  })
+                }
+              >
+                <UserX size={14} />
+                <span>
+                  {isUserRevoked
+                    ? `Reinstate ${event.userName}`
+                    : `L2 · Revoke ${event.userName} Session`}
+                </span>
+              </button>
+            </div>
           </div>
         ) : undefined
       }
