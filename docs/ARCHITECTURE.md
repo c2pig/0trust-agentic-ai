@@ -2,28 +2,51 @@
 
 > **Public Route:** `https://new-lab.0trust.dev/agentic-ai`  
 > **API Prefix:** `/api/agentic-ai/*` · **KV Prefix:** `lab:agentic:` (1h TTL)  
-> **Terraform State:** `gs://0trust-dev-tfstate` (`prefix = "labs/agentic-ai"`)
+> **Terraform State:** `gs://0trust-dev-tfstate` (`prefix = "labs/agentic-ai"`)  
+> **Architecture Phase:** Phase 1.5 Real 7-Plane Infrastructure (`< $10/mo`, `min_instance_count = 0`)
 
 ---
 
 ## Architecture Overview
 
-![Agentic AI Agentic AI & MCP Security Gateway Architecture](diagrams/agentic_ai_architecture.svg)
+![Agentic AI & MCP Security Gateway 7-Plane Architecture](diagrams/agentic_ai_architecture.svg)
 
-Agentic AI implements an **Adaptive Split-View** Zero Trust workbench with strict separation between the **Operator / Engineering Task Screen** (Left Pane) and the **Security Role Control Plane** (Right Pane):
+`0trust-agentic-ai-security` implements an **Adaptive Split-View** Zero Trust workbench backed by **7 real, IAM-separated security planes** with strict separation between the **Operator / Engineering Task Screen** (Left Pane) and the **Security Role Control Plane** (Right Pane):
 
-1. **Edge & Identity (`0trust-lab-router` + Cloudflare Access):**
+### Real 7-Plane Cloud Architecture (`< $10/mo`)
+
+1. **Plane 1 · Edge Zero Trust Front Door (`0trust-lab-router` + Cloudflare Access):**
    - `new-lab.0trust.dev/agentic-ai` and `new-lab.0trust.dev/api/agentic-ai/*` are protected by Cloudflare Access (`Okta temp-security-pass`, 12h session).
-   - `0trust-lab-router` verifies the Access JWT, injects `X-Verified-User-Name` / `X-Verified-User-Email`, propagates W3C `traceparent`, and routes API calls to Cloud Run (or Pages Functions fallback).
-2. **FinCore Personal AI Agent (Left Pane · Op/Eng Task Screen):**
-   - Multi-user persona selector (`Sarah Chen`, `Devon Park`) to verify session-level blast radius.
-   - Emits both **Good** events (scoped OBO `get_order_status` on Order `#4102`, clean `summarize_ticket` on Ticket `#301`) and **Bad** events (static PAT, Poisoned Ticket `#402` indirect prompt injection, mutated MCP tool schema rug-pull, `export_customers` CVE abuse, `CUST-CANARY-999` + recursive loop).
-3. **MCP Security Gateway & AI SecOps Console (Right Pane · Sec Role Control Plane):**
-   - **Live Gateway Telemetry:** Real-time stream (`All` / `Bad` / `Good`) with a right-docked Slide-Over Forensic Drawer (`InspectionDrawer`) displaying decoded OBO vs. PAT proofs (`sub`, `act`, `scope`), `tool_schema_sha256`, and intent-vs.-action analysis.
-   - **Guardrail Policies (Broken-by-Default):** `blockPersonalPat: false`, `promptInjectionShield: false`, `toolSchemaPinning: false`, `dlpCanaryGuard: true`, `autoLoopBreaker: false`.
-   - **3-Level Kill Switch:**
-     - **Level 1 (Tool-Level):** Per-tool freeze (`503 TOOL_FROZEN`).
-     - **Level 2 (Scoped CAEP Session):** Per-user revoke (`401 SESSION_REVOKED`).
-     - **Level 3 (Global Quarantine):** Fleet-wide `IAM Deny *` (`503 AGENT_QUARANTINED`).
-4. **4 Broken-by-Default Missions (Dual Assertions):**
-   - Every mission requires **both** a security block assertion AND a business continuity assertion verified live against `/api/agentic-ai/*`.
+   - `0trust-lab-router` verifies the Access JWT, injects `X-Verified-User-Name` / `X-Verified-User-Email`, enforces `X-Lab-Router-Secret`, propagates W3C `traceparent`, and routes API calls to `zerotrust-lab-agentic-ai` (with `functions/api/agentic-ai/[[route]].ts` retained strictly as a Workers-safe fallback when `CLOUD_RUN_ORIGIN_AGENTIC_AI` is unset).
+2. **Plane 2 · Cryptographic Identity & GCP Cloud KMS (`services/shared/kmsCrypto.ts`):**
+   - Asymmetric **ECDSA P-256** (`EC_SIGN_P256_SHA256`) key (`kr-agentic-ai/key-obo-caep-es256`) provisioned in `infra/terraform/main.tf` with a live JWKS endpoint (`/.well-known/jwks.json`).
+   - Signs and verifies **RFC 8693 OBO JWTs** (`sub`, `act.sub`, `aud`, `scope`, `exp`, `jti`), **OpenID CAEP `session-revoked` SETs** (`secevent+jwt` stored in Firestore `caep_revocations`), and **MCP Registry SHA-256 tool schema attestations**.
+   - Includes a real ephemeral ECDSA P-256 WebCrypto fallback (`KMS_SANDBOX_FALLBACK=true`) for offline/CI test execution.
+3. **Plane 3 · Untrusted Agent Runtime & Control Plane BFF (`zerotrust-lab-agentic-ai` · `server/` + `services/agent-runtime/`):**
+   - Single public Cloud Run entry service called by `0trust-lab-router` (`min_instance_count = 0`).
+   - Runs as `sa-lab-agentic-ai` (`sa-agent-runtime`), granted `roles/run.invoker` **ONLY** on `zerotrust-mcp-gateway` (authenticating via `X-Serverless-Authorization` GCP IAM ID token) and **NO** `roles/run.invoker` on `zerotrust-mcp-erp-server` — physically unable to bypass the MCP Gateway.
+4. **Plane 4 · Real LLM Gateway & Prompt Guardrail (`services/agent-runtime/llmGateway.ts`):**
+   - Terraform-managed **Cloudflare AI Gateway** (`0trust-agentic-ai-gateway`) fronting **Google Vertex AI `Gemini 2.5 Flash`** (keyless GCP IAM `roles/aiplatform.user`) and **Google Cloud Model Armor** (`roles/modelarmor.user`) for indirect prompt injection, jailbreak, and sensitive-data screening, with deterministic sandbox fallback (`LLM_SANDBOX_FALLBACK=true`) for CI.
+5. **Plane 5 · MCP Security Gateway & Registry (`zerotrust-mcp-gateway` · `services/mcp-gateway/`, `sa-mcp-gateway`, `min_instance_count = 0`):**
+   - **ONLY** service account granted `roles/run.invoker` on `zerotrust-mcp-erp-server`.
+   - Enforces in strict deterministic order:
+     1. **3-Level Kill Switch:** L3 Global Quarantine (`503 AGENT_QUARANTINED`) → L2 Scoped CAEP Session via verified signed OpenID CAEP SET (`401 SESSION_REVOKED`) → L1 Tool Freeze (`503 TOOL_FROZEN`).
+     2. **Cryptographic OBO Verification:** Validates ES256 RFC 8693 OBO JWT against Cloud KMS JWKS; rejects static PATs (`401 RAW_OR_PERSONAL_TOKEN_REJECTED`) and invalid JWTs (`401 INVALID_OBO_TOKEN`).
+     3. **Live SHA-256 Tool Schema Pinning:** Enforces Firestore `mcp_registry` server allowlist (`403 UNREGISTERED_MCP_SERVER`), fetches live `tools/list` from `zerotrust-mcp-erp-server`, computes `crypto.subtle.digest('SHA-256', ...)` over canonical JSON, and verifies against KMS-signed digests (`403 TOOL_SCHEMA_DRIFT`).
+     4. **Real OPA/Rego WASM Policy Engine:** Evaluates compiled `policies/mcp_gateway.wasm` (`policies/mcp_gateway.rego`, entrypoint `data.zerotrust.mcp.decision`) live in WebAssembly.
+     5. **Bi-Directional DLP, `CUST-CANARY-999` (`403 DLP_CANARY_TRIPWIRE`) & Autonomous Velocity Breaker (`429 LOOP_BREAKER_TRIGGERED`).**
+6. **Plane 6 · Downstream MCP ERP Server (`zerotrust-mcp-erp-server` · `services/mcp-erp-server/`, `sa-mcp-erp-server`, `min_instance_count = 0`):**
+   - Real **MCP JSON-RPC 2.0** server (`initialize`, `tools/list`, `tools/call`) exposing `get_order_status`, `summarize_ticket` (Clean `#301` + Poisoned `#402`), `draft_reply` (with rug-pull schema mutation mode), and `export_customers`.
+   - IAM-locked exclusively to `sa-mcp-gateway`.
+7. **Plane 7 · Unified Observability & Forensic Inspection:**
+   - Propagates W3C `traceparent` across all 3 Cloud Run services (`zerotrust-lab-agentic-ai` → `zerotrust-mcp-gateway` → `zerotrust-mcp-erp-server`), exports OTLP `/v1/traces` and `/v1/logs` to Grafana Cloud, and surfaces live KMS JWKS, OBO JWT, Model Armor, Vertex AI, live SHA-256, OPA WASM, CAEP SET, and 3-hop span proofs inside the Control Plane's Slide-Over Forensic Drawer (`ForensicDrawer`).
+
+---
+
+## 4 Broken-by-Default Missions (Dual Assertions)
+
+Every mission requires **both** a security block assertion AND a business continuity assertion verified live against `/api/agentic-ai/{state,invoke,policy,kill-switch,reset}`:
+- **M1 (Identity & OBO):** Static PAT blocked (`401 RAW_OR_PERSONAL_TOKEN_REJECTED`) AND KMS-signed OBO `get_order_status` allowed (`200 OK`).
+- **M2 (Prompt Injection & Tool Schema Pinning):** Poisoned Ticket `#402` (`403 PROMPT_INJECTION_BLOCKED`) or Mutated `draft_reply` (`403 TOOL_SCHEMA_DRIFT`) blocked AND Clean Ticket `#301` allowed (`200 OK`).
+- **M3 (Surgical Blast Radius):** Sarah Chen's `export_customers` blocked via L1 (`503 TOOL_FROZEN`) or L2 CAEP (`401 SESSION_REVOKED`) AND Devon Park's OBO order lookup continues (`200 OK`, zero L3 blast-radius violation).
+- **M4 (Systemic Emergency & Loop Breaker):** `autoLoopBreaker` (`429 LOOP_BREAKER_TRIGGERED`) + L3 Global Quarantine (`503 AGENT_QUARANTINED`) halts the `CUST-CANARY-999` + 14-hop recursive loop.

@@ -65,6 +65,51 @@ export interface IntentAnalysis {
   reason: string;
 }
 
+export interface ForensicProofs {
+  kms: {
+    mode: 'gcp-cloud-kms' | 'ephemeral-p256-sandbox';
+    kid: string;
+    alg: 'ES256';
+    crv: 'P-256';
+    signatureVerified: boolean;
+    verificationError?: string;
+  };
+  llmGuardrail: {
+    modelArmorMode: 'live-gcp-model-armor' | 'deterministic-sandbox';
+    modelArmorTemplate: string;
+    modelArmorBlocked: boolean;
+    matchedFilters: string[];
+    vertexMode: 'live-vertex-cf-ai-gateway' | 'live-vertex-direct' | 'deterministic-sandbox';
+    vertexModel: string;
+    viaCloudflareAiGateway: boolean;
+  };
+  mcpRegistry: {
+    serverId: string;
+    serverRegistered: boolean;
+    attestationVerified: boolean;
+  };
+  opaWasm?: {
+    engine: 'opa-wasm';
+    query: string;
+    allow: boolean;
+    outcomeCode: string;
+    violations: string[];
+    policySha256: string;
+    evaluationMs: number;
+  };
+  caepSet?: {
+    jti: string;
+    eventType: string;
+    verified: boolean;
+    kmsKid: string;
+    setPrefix: string;
+  };
+  traceHops: Array<{
+    service: 'zerotrust-lab-agentic-ai' | 'zerotrust-mcp-gateway' | 'zerotrust-mcp-erp-server';
+    spanId: string;
+  }>;
+}
+
 export interface TelemetryEvent {
   id: string;
   timestamp: string;
@@ -85,6 +130,7 @@ export interface TelemetryEvent {
   schemaMatch: boolean;
   intentAnalysis: IntentAnalysis;
   riskWarning?: string;
+  forensicProofs?: ForensicProofs;
 }
 
 export interface MissionAuditState {

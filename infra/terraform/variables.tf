@@ -32,13 +32,25 @@ variable "gcp_region" {
 
 variable "cloud_run_image" {
   type        = string
-  description = "Container image URI for Cloud Run."
+  description = "Container image URI for zerotrust-lab-agentic-ai (Agent Runtime + Control Plane BFF)."
+}
+
+variable "mcp_gateway_image" {
+  type        = string
+  default     = ""
+  description = "Container image URI for zerotrust-mcp-gateway (defaults to cloud_run_image if unset during bootstrap)."
+}
+
+variable "mcp_erp_server_image" {
+  type        = string
+  default     = ""
+  description = "Container image URI for zerotrust-mcp-erp-server (defaults to cloud_run_image if unset during bootstrap)."
 }
 
 variable "firestore_collection" {
   type        = string
   default     = "kv_state"
-  description = "Firestore Native collection for state storage."
+  description = "Firestore Native collection for session state storage."
 }
 
 variable "lab_router_secret_id" {
@@ -54,11 +66,35 @@ variable "deployer_service_account_email" {
 variable "otlp_endpoint" {
   type        = string
   default     = ""
-  description = "Optional OTLP endpoint."
+  description = "Optional OTLP endpoint (Grafana Cloud)."
 }
 
 variable "otlp_auth_header_secret_id" {
   type        = string
   default     = ""
   description = "Optional Secret Manager secret ID for OTLP_AUTH_HEADER."
+}
+
+variable "vertex_model" {
+  type        = string
+  default     = "gemini-2.5-flash"
+  description = "Google Vertex AI model ID routed through Cloudflare AI Gateway."
+}
+
+variable "model_armor_template" {
+  type        = string
+  default     = "agentic-ai-prompt-shield"
+  description = "Google Cloud Model Armor template ID for prompt injection and jailbreak screening."
+}
+
+variable "cloudflare_ai_gateway_id" {
+  type        = string
+  default     = "0trust-agentic-ai-gateway"
+  description = "Cloudflare AI Gateway slug ID."
+}
+
+variable "llm_sandbox_fallback" {
+  type        = bool
+  default     = false
+  description = "Deterministic sandbox fallback toggle for offline/CI runs."
 }

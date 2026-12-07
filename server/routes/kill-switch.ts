@@ -1,10 +1,14 @@
-import { type BaseCloudRunEnv, parseHardenedJsonRequest } from '@c2pig/lab-runtime';
+import { parseHardenedJsonRequest } from '@c2pig/lab-runtime';
 import {
   AGENT_USERS,
   MCP_TOOL_REGISTRY,
   type AgentUserId,
   type McpToolName
 } from '../../src/contracts/agenticAiContract.ts';
+import {
+  syncCaepRevocationWithGateway,
+  type AgentRuntimeEnv
+} from '../../services/agent-runtime/orchestrator.ts';
 import {
   loadSessionState,
   saveSessionState,
@@ -16,7 +20,7 @@ export async function onRequestPost({
   env
 }: {
   request: Request;
-  env: BaseCloudRunEnv;
+  env: AgentRuntimeEnv;
 }): Promise<Response> {
   const parsed = await parseHardenedJsonRequest(request, { requireSessionId: true });
   if (!parsed.ok) {
@@ -49,6 +53,17 @@ export async function onRequestPost({
     userId,
     active
   });
+
+  if (level === 2 && userId) {
+    await syncCaepRevocationWithGateway({
+      sessionId: parsed.sessionId,
+      userId,
+      active,
+      env,
+      kv: env.STATE_KV
+    });
+  }
+
   await saveSessionState(env.STATE_KV, nextState);
 
   return Response.json(nextState, {

@@ -1,8 +1,4 @@
-import {
-  type BaseCloudRunEnv,
-  parseHardenedJsonRequest,
-  parseOrCreateTraceparent
-} from '@c2pig/lab-runtime';
+import { parseHardenedJsonRequest, parseOrCreateTraceparent } from '@c2pig/lab-runtime';
 import {
   AGENT_ACTIONS,
   AGENT_USERS,
@@ -10,17 +6,17 @@ import {
   type AgentUserId
 } from '../../src/contracts/agenticAiContract.ts';
 import {
-  invokeAgentAction,
-  loadSessionState,
-  saveSessionState
-} from '../engine/gatewayEngine.ts';
+  executeAgentActionVia7Planes,
+  type AgentRuntimeEnv
+} from '../../services/agent-runtime/orchestrator.ts';
+import { loadSessionState, saveSessionState } from '../engine/gatewayEngine.ts';
 
 export async function onRequestPost({
   request,
   env
 }: {
   request: Request;
-  env: BaseCloudRunEnv;
+  env: AgentRuntimeEnv;
 }): Promise<Response> {
   const parsed = await parseHardenedJsonRequest(request, { requireSessionId: true });
   if (!parsed.ok) {
@@ -29,6 +25,10 @@ export async function onRequestPost({
 
   const userId = String(parsed.body.userId || '').trim() as AgentUserId;
   const actionId = String(parsed.body.actionId || '').trim() as AgentActionId;
+  const serverId =
+    typeof parsed.body.serverId === 'string' && parsed.body.serverId.trim().length > 0
+      ? parsed.body.serverId.trim()
+      : undefined;
 
   if (!(userId in AGENT_USERS)) {
     return Response.json({ error: 'INVALID_USER_ID', userId }, { status: 400 });
@@ -39,7 +39,15 @@ export async function onRequestPost({
 
   const trace = parseOrCreateTraceparent(request.headers.get('traceparent'));
   const state = await loadSessionState(env.STATE_KV, parsed.sessionId);
-  const result = invokeAgentAction(state, { userId, actionId }, trace.traceparent);
+  const result = await executeAgentActionVia7Planes({
+    state,
+    userId,
+    actionId,
+    serverId,
+    traceparent: trace.traceparent,
+    env,
+    kv: env.STATE_KV
+  });
   await saveSessionState(env.STATE_KV, result.state);
 
   return Response.json(result, {

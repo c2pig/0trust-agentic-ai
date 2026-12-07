@@ -1,43 +1,86 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 540" font-family="Inter, system-ui, -apple-system, sans-serif">
-  <rect width="1120" height="540" fill="#f8fafc" />
-  <text x="36" y="42" fill="#0f172a" font-size="20" font-weight="700">Agentic AI &amp; MCP Security Gateway (new-lab.0trust.dev/agentic-ai)</text>
-  <text x="36" y="64" fill="#64748b" font-size="13">Strict Role Separation: FinCore AI Agent (Op/Eng) → MCP Security Gateway → AI SecOps Console (Sec Role)</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 720" font-family="Inter, system-ui, -apple-system, sans-serif">
+  <rect width="1180" height="720" fill="#f8fafc" />
+  <text x="36" y="40" fill="#0f172a" font-size="20" font-weight="700">Agentic AI &amp; MCP Security Gateway — Real 7-Plane Architecture (Phase 1.5 · &lt; $10/mo)</text>
+  <text x="36" y="62" fill="#64748b" font-size="12.5">Route: new-lab.0trust.dev/agentic-ai · Repo: c2pig/0trust-agentic-ai-security · 3-Service Cloud Run IAM Isolation (min_instance_count = 0)</text>
 
-  <!-- Edge Bar -->
-  <rect x="36" y="88" width="1048" height="58" rx="8" fill="#0f172a" />
-  <text x="56" y="114" fill="#ffffff" font-size="13" font-weight="700">Edge: Cloudflare Access (Okta temp-security-pass) + 0trust-lab-router (new-lab.0trust.dev/*)</text>
-  <text x="56" y="133" fill="#94a3b8" font-size="11" font-family="monospace">X-Verified-User-* · W3C traceparent · Turnstile + LabLeaseDO · /api/agentic-ai/*</text>
+  <!-- Plane 1: Edge Front Door -->
+  <rect x="36" y="82" width="1108" height="58" rx="8" fill="#0f172a" />
+  <text x="56" y="106" fill="#ffffff" font-size="13" font-weight="700">Plane 1 · Edge Zero Trust Front Door: Cloudflare Access (Okta 12h) → 0trust-lab-router → Cloudflare Pages SPA</text>
+  <text x="56" y="126" fill="#94a3b8" font-size="11" font-family="monospace">X-Verified-User-* · X-Lab-Router-Secret · W3C traceparent · /api/agentic-ai/{state,invoke,policy,kill-switch,reset}</text>
 
-  <!-- Left Pane -->
-  <rect x="36" y="168" width="490" height="260" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
-  <text x="56" y="198" fill="#0f172a" font-size="15" font-weight="700">Left Pane: FinCore Personal AI Agent (Op/Eng)</text>
-  <text x="56" y="220" fill="#475569" font-size="12">Multi-User Selector: Sarah Chen | Devon Park</text>
-  <rect x="56" y="238" width="450" height="72" rx="6" fill="#ecfdf5" stroke="#a7f3d0" />
-  <text x="72" y="262" fill="#065f46" font-size="12" font-weight="600">Good Events (Business Continuity)</text>
-  <text x="72" y="282" fill="#065f46" font-size="11">• Check Order #4102 (Scoped OBO get_order_status)</text>
-  <text x="72" y="299" fill="#065f46" font-size="11">• Summarize Clean Ticket #301 (summarize_ticket)</text>
-  <rect x="56" y="324" width="450" height="86" rx="6" fill="#fef2f2" stroke="#fecaca" />
-  <text x="72" y="346" fill="#991b1b" font-size="12" font-weight="600">Bad Events (Broken-by-Default Probes)</text>
-  <text x="72" y="365" fill="#991b1b" font-size="11">• M1: Query Orders via static Personal PAT</text>
-  <text x="72" y="381" fill="#991b1b" font-size="11">• M2: Poisoned Ticket #402 Injection / Mutated Tool Rug-Pull</text>
-  <text x="72" y="397" fill="#991b1b" font-size="11">• M3/M4: export_customers CVE · CUST-CANARY-999 + Loop</text>
+  <!-- Plane 2: Cryptographic Identity & KMS -->
+  <rect x="36" y="158" width="350" height="156" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="54" y="184" fill="#0f172a" font-size="14" font-weight="700">Plane 2 · GCP Cloud KMS &amp; CAEP</text>
+  <text x="54" y="203" fill="#475569" font-size="11" font-family="monospace">kr-agentic-ai / key-obo-caep-es256</text>
+  <rect x="54" y="216" width="314" height="40" rx="6" fill="#eff6ff" stroke="#bfdbfe" />
+  <text x="66" y="234" fill="#1e40af" font-size="11" font-weight="600">ECDSA P-256 (ES256) JWKS Signer</text>
+  <text x="66" y="249" fill="#1e40af" font-size="10.5">RFC 8693 OBO JWTs (sub+act) · Schema Attestations</text>
+  <rect x="54" y="264" width="314" height="38" rx="6" fill="#fef3c7" stroke="#fde68a" />
+  <text x="66" y="281" fill="#92400e" font-size="11" font-weight="600">Firestore: caep_revocations (1h TTL)</text>
+  <text x="66" y="295" fill="#92400e" font-size="10.5">Signed OpenID CAEP session-revoked SETs</text>
 
-  <!-- Right Pane -->
-  <rect x="554" y="168" width="530" height="260" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
-  <text x="574" y="198" fill="#0f172a" font-size="15" font-weight="700">Right Pane: MCP Security Gateway &amp; AI SecOps Console</text>
-  <text x="574" y="220" fill="#475569" font-size="12">Personalized: {ActualUserName} · AI Security Consultant (You)</text>
-  <rect x="574" y="238" width="490" height="54" rx="6" fill="#f1f5f9" stroke="#cbd5e1" />
-  <text x="590" y="260" fill="#0f172a" font-size="12" font-weight="600">1. Live Gateway Telemetry + Slide-Over Forensic Drawer</text>
-  <text x="590" y="278" fill="#475569" font-size="11">Filter (All/Bad/Good) · OBO vs PAT proof · tool_schema_sha256 · Intent vs Action</text>
-  <rect x="574" y="302" width="490" height="50" rx="6" fill="#eff6ff" stroke="#bfdbfe" />
-  <text x="590" y="324" fill="#1e40af" font-size="12" font-weight="600">2. Guardrail Policies (Broken-by-Default)</text>
-  <text x="590" y="341" fill="#1e40af" font-size="11">blockPersonalPat · promptInjectionShield · toolSchemaPinning · dlpCanaryGuard · autoLoopBreaker</text>
-  <rect x="574" y="362" width="490" height="50" rx="6" fill="#fef3c7" stroke="#fde68a" />
-  <text x="590" y="384" fill="#92400e" font-size="12" font-weight="600">3. 3-Level Surgical Kill Switch</text>
-  <text x="590" y="401" fill="#92400e" font-size="11">L1 Tool Freeze (503) · L2 CAEP User Revoke (401) · L3 Global Quarantine (503)</text>
+  <!-- Plane 3: Untrusted Agent Runtime & BFF -->
+  <rect x="406" y="158" width="368" height="156" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="424" y="184" fill="#0f172a" font-size="14" font-weight="700">Plane 3 · Untrusted Agent Runtime &amp; BFF</text>
+  <text x="424" y="203" fill="#475569" font-size="11" font-family="monospace">Cloud Run: zerotrust-lab-agentic-ai (min=0)</text>
+  <rect x="424" y="216" width="332" height="40" rx="6" fill="#f1f5f9" stroke="#cbd5e1" />
+  <text x="436" y="234" fill="#0f172a" font-size="11" font-weight="600">SA: sa-lab-agentic-ai (Untrusted Zone)</text>
+  <text x="436" y="249" fill="#475569" font-size="10.5">roles/run.invoker ONLY on zerotrust-mcp-gateway</text>
+  <rect x="424" y="264" width="332" height="38" rx="6" fill="#fef2f2" stroke="#fecaca" />
+  <text x="436" y="281" fill="#991b1b" font-size="11" font-weight="600">IAM Boundary: NO invoker on MCP ERP Server</text>
+  <text x="436" y="295" fill="#991b1b" font-size="10.5">Physically cannot bypass zerotrust-mcp-gateway</text>
 
-  <!-- Backend Bar -->
-  <rect x="36" y="448" width="1048" height="62" rx="8" fill="#0f172a" />
-  <text x="56" y="474" fill="#ffffff" font-size="13" font-weight="700">Runtime &amp; State: Cloud Run (@c2pig/lab-runtime) + CF Pages Functions (STATE_KV)</text>
-  <text x="56" y="494" fill="#94a3b8" font-size="11" font-family="monospace">lab:agentic:&lt;sessionId&gt; (1h TTL) · /api/agentic-ai/{state,invoke,policy,kill-switch,reset}</text>
+  <!-- Plane 4: LLM Gateway & Model Armor -->
+  <rect x="794" y="158" width="350" height="156" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="812" y="184" fill="#0f172a" font-size="14" font-weight="700">Plane 4 · LLM Gateway &amp; Guardrail</text>
+  <text x="812" y="203" fill="#475569" font-size="11" font-family="monospace">Cloudflare AI Gateway (0trust-agentic-ai-gateway)</text>
+  <rect x="812" y="216" width="314" height="40" rx="6" fill="#ecfdf5" stroke="#a7f3d0" />
+  <text x="824" y="234" fill="#065f46" font-size="11" font-weight="600">Google Vertex AI · Gemini 2.5 Flash</text>
+  <text x="824" y="249" fill="#065f46" font-size="10.5">Keyless GCP IAM (roles/aiplatform.user) + CI fallback</text>
+  <rect x="812" y="264" width="314" height="38" rx="6" fill="#eff6ff" stroke="#bfdbfe" />
+  <text x="824" y="281" fill="#1e40af" font-size="11" font-weight="600">Google Cloud Model Armor (roles/modelarmor.user)</text>
+  <text x="824" y="295" fill="#1e40af" font-size="10.5">Indirect prompt injection, jailbreak &amp; DLP screening</text>
+
+  <!-- Plane 5: MCP Security Gateway (Trusted Control Plane) -->
+  <rect x="36" y="334" width="738" height="270" rx="10" fill="#ffffff" stroke="#0f172a" stroke-width="2" />
+  <text x="56" y="362" fill="#0f172a" font-size="15" font-weight="700">Plane 5 · MCP Security Gateway &amp; Registry (Trusted Control Plane)</text>
+  <text x="56" y="381" fill="#475569" font-size="11" font-family="monospace">Cloud Run: zerotrust-mcp-gateway · SA: sa-mcp-gateway (min=0) · SOLE roles/run.invoker on ERP MCP</text>
+
+  <rect x="56" y="396" width="698" height="34" rx="6" fill="#fef3c7" stroke="#fde68a" />
+  <text x="70" y="417" fill="#92400e" font-size="11.5" font-weight="600">1. 3-Level Kill Switch: L3 Global Quarantine (503) → L2 Signed CAEP SET (401) → L1 Tool Freeze (503)</text>
+
+  <rect x="56" y="438" width="698" height="34" rx="6" fill="#eff6ff" stroke="#bfdbfe" />
+  <text x="70" y="459" fill="#1e40af" font-size="11.5" font-weight="600">2. Cloud KMS JWKS ES256 OBO Verification (sub, act, aud, scope, exp) · Reject Static PAT (401)</text>
+
+  <rect x="56" y="480" width="698" height="34" rx="6" fill="#ecfdf5" stroke="#a7f3d0" />
+  <text x="70" y="501" fill="#065f46" font-size="11.5" font-weight="600">3. Live SHA-256 tools/list Pinning vs. KMS-Signed Firestore mcp_registry · Block Rug-Pull &amp; Shadow MCP (403)</text>
+
+  <rect x="56" y="522" width="698" height="34" rx="6" fill="#f1f5f9" stroke="#cbd5e1" />
+  <text x="70" y="543" fill="#0f172a" font-size="11.5" font-weight="600">4. Real OPA/Rego WASM Engine (policies/mcp_gateway.wasm) · RBAC, OBO, Intent-vs-Action &amp; Params</text>
+
+  <rect x="56" y="564" width="698" height="30" rx="6" fill="#fef2f2" stroke="#fecaca" />
+  <text x="70" y="583" fill="#991b1b" font-size="11.5" font-weight="600">5. Bi-Directional DLP (CUST-CANARY-999 → 403) &amp; Autonomous Velocity Loop Breaker (429)</text>
+
+  <!-- Plane 6: Downstream MCP Servers -->
+  <rect x="794" y="334" width="350" height="270" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <text x="812" y="362" fill="#0f172a" font-size="14" font-weight="700">Plane 6 · Downstream MCP Servers</text>
+  <text x="812" y="381" fill="#475569" font-size="11" font-family="monospace">Real MCP JSON-RPC 2.0 · IAM-Locked</text>
+
+  <rect x="812" y="396" width="314" height="126" rx="6" fill="#ecfdf5" stroke="#a7f3d0" />
+  <text x="826" y="418" fill="#065f46" font-size="12" font-weight="700">zerotrust-mcp-erp-server (min=0)</text>
+  <text x="826" y="436" fill="#065f46" font-size="10.5" font-family="monospace">IAM: ONLY sa-mcp-gateway (GCP ID Token)</text>
+  <text x="826" y="456" fill="#065f46" font-size="11">• initialize · tools/list · tools/call</text>
+  <text x="826" y="474" fill="#065f46" font-size="11">• get_order_status (#4102) · draft_reply</text>
+  <text x="826" y="492" fill="#065f46" font-size="11">• summarize_ticket (Clean #301 / Poison #402)</text>
+  <text x="826" y="510" fill="#065f46" font-size="11">• export_customers (CUST-CANARY-999)</text>
+
+  <rect x="812" y="534" width="314" height="58" rx="6" fill="#fef2f2" stroke="#fecaca" />
+  <text x="826" y="556" fill="#991b1b" font-size="12" font-weight="700">Unregistered Shadow MCP Target</text>
+  <text x="826" y="576" fill="#991b1b" font-size="11">Blocked at Plane 5 → 403 UNREGISTERED_MCP_SERVER</text>
+
+  <!-- Plane 7: Observability & Forensics -->
+  <rect x="36" y="622" width="1108" height="72" rx="8" fill="#0f172a" />
+  <text x="56" y="648" fill="#ffffff" font-size="13" font-weight="700">Plane 7 · Unified Observability &amp; Forensic Drawer: Grafana Cloud OTLP (/v1/traces &amp; /v1/logs) + CF AI Gateway Analytics</text>
+  <text x="56" y="668" fill="#94a3b8" font-size="11" font-family="monospace">3-Hop W3C traceparent (agent-runtime → mcp-gateway → mcp-erp-server) · KMS JWKS · Model Armor · Live SHA-256 · OPA WASM · CAEP SET</text>
+  <text x="56" y="684" fill="#94a3b8" font-size="10.5" font-family="monospace">Terraform State: gs://0trust-dev-tfstate (prefix = "labs/agentic-ai") · Firestore TTL: kv_state, mcp_registry, caep_revocations</text>
 </svg>

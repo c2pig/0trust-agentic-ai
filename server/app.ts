@@ -1,9 +1,9 @@
 import {
   createBaseLabApp,
   verifyRouterSecret,
-  type BaseCloudRunEnv,
   type StateStore
 } from '@c2pig/lab-runtime';
+import type { AgentRuntimeEnv } from '../services/agent-runtime/orchestrator.ts';
 import { onRequestPost as invokePost } from './routes/invoke.ts';
 import { onRequestPost as killSwitchPost } from './routes/kill-switch.ts';
 import { onRequestPost as policyPost } from './routes/policy.ts';
@@ -12,7 +12,7 @@ import { onRequestGet as stateGet } from './routes/state.ts';
 
 export { verifyRouterSecret };
 
-export type CloudRunEnv = BaseCloudRunEnv;
+export type CloudRunEnv = AgentRuntimeEnv;
 
 export function createCloudRunApp(options?: {
   env?: CloudRunEnv;

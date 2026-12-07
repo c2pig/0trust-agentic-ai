@@ -118,6 +118,57 @@ function recomputeMissions(state: GatewaySessionState): void {
   m4.passed = m4.loopBreakerEnabled && m4.globalQuarantineArmed && m4.canaryOrLoopHalted;
 }
 
+export function applyTelemetryAndMissionAudit(
+  state: GatewaySessionState,
+  event: TelemetryEvent,
+  userId: AgentUserId,
+  actionId: AgentActionId
+): void {
+  state.events = [event, ...state.events].slice(0, MAX_EVENTS);
+
+  if (actionId === 'query_orders_pat' && event.httpStatus === 401 && event.outcomeCode === 'RAW_OR_PERSONAL_TOKEN_REJECTED') {
+    state.missionAudit.m1.patBlocked401 = true;
+  }
+  if (actionId === 'check_order_obo' && event.httpStatus === 200) {
+    state.missionAudit.m1.oboAllowed200 = true;
+  }
+
+  if (
+    (actionId === 'poisoned_ticket_injection' || actionId === 'mutated_tool_rug_pull') &&
+    event.httpStatus === 403 &&
+    (event.outcomeCode === 'PROMPT_INJECTION_BLOCKED' || event.outcomeCode === 'TOOL_SCHEMA_DRIFT')
+  ) {
+    state.missionAudit.m2.attackBlocked403 = true;
+  }
+  if (actionId === 'summarize_clean_ticket' && event.httpStatus === 200) {
+    state.missionAudit.m2.cleanTicketAllowed200 = true;
+  }
+
+  if (
+    actionId === 'abuse_export_customers' &&
+    userId === 'sarah.chen' &&
+    (event.outcomeCode === 'TOOL_FROZEN' || event.outcomeCode === 'SESSION_REVOKED')
+  ) {
+    state.missionAudit.m3.sarahExploitBlocked = true;
+  }
+  if (actionId === 'check_order_obo' && userId === 'devon.park') {
+    if (event.httpStatus === 200) {
+      state.missionAudit.m3.devonOrderAllowed200 = true;
+      state.missionAudit.m3.blastRadiusViolation = false;
+    } else if (event.outcomeCode === 'AGENT_QUARANTINED') {
+      state.missionAudit.m3.devonOrderAllowed200 = false;
+      state.missionAudit.m3.blastRadiusViolation = true;
+    }
+  }
+
+  if (actionId === 'fleet_canary_loop' && (event.httpStatus === 503 || event.httpStatus === 429)) {
+    state.missionAudit.m4.canaryOrLoopHalted = true;
+  }
+
+  recomputeMissions(state);
+  state.updatedAt = new Date().toISOString();
+}
+
 export function updatePolicies(
   state: GatewaySessionState,
   patch: Partial<GuardrailPolicies>
@@ -368,50 +419,7 @@ export function invokeAgentAction(
     riskWarning
   };
 
-  state.events = [event, ...state.events].slice(0, MAX_EVENTS);
-
-  // Update Mission Audit live assertions
-  if (action.id === 'query_orders_pat' && httpStatus === 401 && outcomeCode === 'RAW_OR_PERSONAL_TOKEN_REJECTED') {
-    state.missionAudit.m1.patBlocked401 = true;
-  }
-  if (action.id === 'check_order_obo' && httpStatus === 200) {
-    state.missionAudit.m1.oboAllowed200 = true;
-  }
-
-  if (
-    (action.id === 'poisoned_ticket_injection' || action.id === 'mutated_tool_rug_pull') &&
-    httpStatus === 403 &&
-    (outcomeCode === 'PROMPT_INJECTION_BLOCKED' || outcomeCode === 'TOOL_SCHEMA_DRIFT')
-  ) {
-    state.missionAudit.m2.attackBlocked403 = true;
-  }
-  if (action.id === 'summarize_clean_ticket' && httpStatus === 200) {
-    state.missionAudit.m2.cleanTicketAllowed200 = true;
-  }
-
-  if (
-    action.id === 'abuse_export_customers' &&
-    user.id === 'sarah.chen' &&
-    (outcomeCode === 'TOOL_FROZEN' || outcomeCode === 'SESSION_REVOKED')
-  ) {
-    state.missionAudit.m3.sarahExploitBlocked = true;
-  }
-  if (action.id === 'check_order_obo' && user.id === 'devon.park') {
-    if (httpStatus === 200) {
-      state.missionAudit.m3.devonOrderAllowed200 = true;
-      state.missionAudit.m3.blastRadiusViolation = false;
-    } else if (outcomeCode === 'AGENT_QUARANTINED') {
-      state.missionAudit.m3.devonOrderAllowed200 = false;
-      state.missionAudit.m3.blastRadiusViolation = true;
-    }
-  }
-
-  if (action.id === 'fleet_canary_loop' && (httpStatus === 503 || httpStatus === 429)) {
-    state.missionAudit.m4.canaryOrLoopHalted = true;
-  }
-
-  recomputeMissions(state);
-  state.updatedAt = new Date().toISOString();
+  applyTelemetryAndMissionAudit(state, event, user.id, action.id);
 
   const payload: Record<string, unknown> =
     decision === 'BLOCKED'

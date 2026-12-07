@@ -86,28 +86,40 @@ export const ForensicDrawer: React.FC<ForensicDrawerProps> = ({
 
           <div>
             <div style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', marginBottom: 4 }}>
-              Decoded Token Proof (OBO JWT vs. Static PAT)
+              Decoded Token Proof (KMS ES256 OBO JWT vs. Static PAT)
             </div>
             <CodeProofBlock
               language="json"
-              title={event.tokenProof.tokenType}
-              code={JSON.stringify(event.tokenProof, null, 2)}
+              title={
+                event.forensicProofs
+                  ? `${event.tokenProof.tokenType} · ${event.forensicProofs.kms.alg} (${event.forensicProofs.kms.kid})`
+                  : event.tokenProof.tokenType
+              }
+              code={JSON.stringify(
+                {
+                  ...event.tokenProof,
+                  ...(event.forensicProofs ? { kms: event.forensicProofs.kms } : {})
+                },
+                null,
+                2
+              )}
             />
           </div>
 
           <div>
             <div style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', marginBottom: 4 }}>
-              MCP Tool Schema Integrity (tool_schema_sha256)
+              MCP Tool Schema Integrity (Live SHA-256 vs. KMS-Signed mcp_registry)
             </div>
             <CodeProofBlock
               language="json"
-              title={event.schemaMatch ? 'SHA-256 Verified' : 'SHA-256 Drift Detected'}
+              title={event.schemaMatch ? 'SHA-256 & Attestation Verified' : 'SHA-256 Drift Detected'}
               code={JSON.stringify(
                 {
                   tool: event.toolName,
                   schemaMatch: event.schemaMatch,
                   pinned_sha256: event.pinnedSchemaSha256,
                   runtime_sha256: event.runtimeSchemaSha256,
+                  ...(event.forensicProofs ? { mcp_registry: event.forensicProofs.mcpRegistry } : {}),
                   traceparent: event.traceparent
                 },
                 null,
@@ -115,6 +127,65 @@ export const ForensicDrawer: React.FC<ForensicDrawerProps> = ({
               )}
             />
           </div>
+
+          {event.forensicProofs && (
+            <>
+              <div>
+                <div style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', marginBottom: 4 }}>
+                  Plane 4 · Model Armor &amp; Vertex AI (Cloudflare AI Gateway)
+                </div>
+                <CodeProofBlock
+                  language="json"
+                  title={`${event.forensicProofs.llmGuardrail.vertexModel} · Model Armor`}
+                  code={JSON.stringify(event.forensicProofs.llmGuardrail, null, 2)}
+                />
+              </div>
+
+              {event.forensicProofs.opaWasm && (
+                <div>
+                  <div style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', marginBottom: 4 }}>
+                    Plane 5 · OPA/Rego WASM Policy Decision
+                  </div>
+                  <CodeProofBlock
+                    language="json"
+                    title={`${event.forensicProofs.opaWasm.engine} (${event.forensicProofs.opaWasm.evaluationMs}ms)`}
+                    code={JSON.stringify(event.forensicProofs.opaWasm, null, 2)}
+                  />
+                </div>
+              )}
+
+              {event.forensicProofs.caepSet && (
+                <div>
+                  <div style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', marginBottom: 4 }}>
+                    Plane 2 · Signed OpenID CAEP session-revoked SET
+                  </div>
+                  <CodeProofBlock
+                    language="json"
+                    title={event.forensicProofs.caepSet.verified ? 'CAEP SET ES256 Verified' : 'CAEP SET'}
+                    code={JSON.stringify(event.forensicProofs.caepSet, null, 2)}
+                  />
+                </div>
+              )}
+
+              <div>
+                <div style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)', marginBottom: 4 }}>
+                  Plane 7 · 3-Service W3C Distributed Trace Spans
+                </div>
+                <CodeProofBlock
+                  language="json"
+                  title={`${event.forensicProofs.traceHops.length} Hop(s)`}
+                  code={JSON.stringify(
+                    {
+                      traceparent: event.traceparent,
+                      hops: event.forensicProofs.traceHops
+                    },
+                    null,
+                    2
+                  )}
+                />
+              </div>
+            </>
+          )}
         </div>
       )}
     </InspectionDrawer>
