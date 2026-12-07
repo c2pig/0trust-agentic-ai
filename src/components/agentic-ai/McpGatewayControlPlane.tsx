@@ -82,9 +82,9 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
 
   return (
     <section className="agentic-pane" aria-label="MCP Security Gateway Control Plane">
-      <header className="agentic-pane-header">
+      <header className="agentic-pane-header is-sec-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Shield size={18} style={{ color: 'var(--accent-primary)' }} />
+          <Shield size={18} style={{ color: 'var(--surface-header-sec-accent, #059669)' }} />
           <div>
             <div style={{ fontSize: 'var(--text-md)', fontWeight: 'var(--weight-bold)' }}>
               MCP Security Gateway &amp; AI SecOps Console
