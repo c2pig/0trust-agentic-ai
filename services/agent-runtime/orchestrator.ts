@@ -397,6 +397,8 @@ export async function executeAgentActionVia7Planes(input: {
       }
     };
 
+    applyTelemetryAndMissionAudit(input.state, event, user.id, 'custom_chat_prompt');
+
     return {
       ok: true,
       httpStatus: 200,

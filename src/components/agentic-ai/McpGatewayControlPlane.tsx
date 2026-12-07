@@ -73,7 +73,7 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
 }) => {
   const [filter, setFilter] = useState<'all' | 'bad' | 'good'>('all');
 
-  const monitoredEvents = state.events.filter((evt) => evt.tokenProof.scope !== 'chat:interact');
+  const monitoredEvents = state.events;
   const filteredEvents = monitoredEvents.filter((evt) => {
     if (filter === 'all') return true;
     return evt.category === filter;
