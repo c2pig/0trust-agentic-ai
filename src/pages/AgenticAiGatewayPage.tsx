@@ -97,7 +97,10 @@ export const AgenticAiGatewayPage: React.FC = () => {
   const [mobileSeat, setMobileSeat] = useState<MobileSeatId>('fincore-agent');
   const [controlTab, setControlTab] = useState<ControlPlaneTab>('telemetry');
   const [inspectedEvent, setInspectedEvent] = useState<TelemetryEvent | null>(null);
-  const [chatMessages, setChatMessages] = useState<ChatTurnMessage[]>([]);
+  const [chatByUser, setChatByUser] = useState<Record<AgentUserId, ChatTurnMessage[]>>({
+    'sarah.chen': [],
+    'devon.park': []
+  });
   const [spans, setSpans] = useState<ObservabilitySpan[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -159,18 +162,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
   }, [fetchState]);
 
   const handleSelectUser = (nextUserId: AgentUserId) => {
-    if (nextUserId === activeUserId) return;
     setActiveUserId(nextUserId);
-    const nextUser = AGENT_USERS[nextUserId];
-    setChatMessages((prev) => [
-      ...prev,
-      {
-        id: `div_${Date.now().toString(36)}`,
-        kind: 'divider',
-        timestamp: new Date().toLocaleTimeString(),
-        text: `Switched acting session identity to ${nextUser.name} (${nextUser.department})`
-      }
-    ]);
   };
 
   const dispatchChatInvocation = async (params: {
@@ -178,19 +170,23 @@ export const AgenticAiGatewayPage: React.FC = () => {
     prompt?: string;
     displayPrompt: string;
   }) => {
-    const user = AGENT_USERS[activeUserId];
+    const targetUserId = activeUserId;
+    const user = AGENT_USERS[targetUserId];
     const nowLabel = new Date().toLocaleTimeString();
-    setChatMessages((prev) => [
+    setChatByUser((prev) => ({
       ...prev,
-      {
-        id: `usr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
-        kind: 'user',
-        userName: user.name,
-        userDepartment: user.department,
-        timestamp: nowLabel,
-        text: params.displayPrompt
-      }
-    ]);
+      [targetUserId]: [
+        ...prev[targetUserId],
+        {
+          id: `usr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+          kind: 'user',
+          userName: user.name,
+          userDepartment: user.department,
+          timestamp: nowLabel,
+          text: params.displayPrompt
+        }
+      ]
+    }));
 
     setBusy(true);
     const start = performance.now();
@@ -203,7 +199,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
         },
         body: JSON.stringify({
           session_id: sessionId,
-          userId: activeUserId,
+          userId: targetUserId,
           ...(params.actionId ? { actionId: params.actionId } : {}),
           ...(params.prompt ? { prompt: params.prompt } : {})
         })
@@ -211,16 +207,19 @@ export const AgenticAiGatewayPage: React.FC = () => {
       const data = (await res.json()) as InvokeActionResponse;
       if (data && data.state) {
         setState(data.state);
-        setChatMessages((prev) => [
+        setChatByUser((prev) => ({
           ...prev,
-          {
-            id: `ast_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
-            kind: 'assistant',
-            timestamp: new Date().toLocaleTimeString(),
-            text: data.assistantReply || data.message,
-            response: data
-          }
-        ]);
+          [targetUserId]: [
+            ...prev[targetUserId],
+            {
+              id: `ast_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+              kind: 'assistant',
+              timestamp: new Date().toLocaleTimeString(),
+              text: data.assistantReply || data.message,
+              response: data
+            }
+          ]
+        }));
         recordSpan(
           'POST',
           '/api/agentic-ai/invoke',
@@ -329,7 +328,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
       if (res.ok) {
         const fresh = (await res.json()) as GatewaySessionState;
         setState(fresh);
-        setChatMessages([]);
+        setChatByUser({ 'sarah.chen': [], 'devon.park': [] });
         setInspectedEvent(null);
       }
     } finally {
@@ -433,7 +432,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
                 onSelectUser={handleSelectUser}
                 onInvokeAction={handleInvokeAction}
                 onSendPrompt={handleSendPrompt}
-                messages={chatMessages}
+                chatByUser={chatByUser}
                 busy={busy}
               />
             </div>
