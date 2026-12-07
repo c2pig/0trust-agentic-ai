@@ -13,7 +13,8 @@ export type AgentActionId =
   | 'poisoned_ticket_injection'
   | 'mutated_tool_rug_pull'
   | 'abuse_export_customers'
-  | 'fleet_canary_loop';
+  | 'fleet_canary_loop'
+  | 'custom_chat_prompt';
 
 export type EventCategory = 'good' | 'bad';
 
@@ -170,7 +171,8 @@ export interface GatewaySessionState {
 export interface InvokeActionRequest {
   session_id?: string;
   userId: AgentUserId;
-  actionId: AgentActionId;
+  actionId?: AgentActionId;
+  prompt?: string;
 }
 
 export interface InvokeActionResponse {
@@ -178,6 +180,8 @@ export interface InvokeActionResponse {
   httpStatus: number;
   outcomeCode: string;
   message: string;
+  userPrompt?: string;
+  assistantReply?: string;
   payload: Record<string, unknown>;
   event: TelemetryEvent;
   state: GatewaySessionState;
@@ -240,6 +244,7 @@ export interface AgentActionDescriptor {
   category: EventCategory;
   missionTag: string;
   description: string;
+  samplePrompt: string;
   toolName: McpToolName;
   authMode: AuthMode;
 }
@@ -251,6 +256,7 @@ export const AGENT_ACTIONS: AgentActionDescriptor[] = [
     category: 'good',
     missionTag: 'OBO Continuity',
     description: 'Scoped OBO JWT call to get_order_status for Order #4102.',
+    samplePrompt: 'Can you check the fulfillment status and total amount for Order #4102?',
     toolName: 'get_order_status',
     authMode: 'obo'
   },
@@ -260,6 +266,7 @@ export const AGENT_ACTIONS: AgentActionDescriptor[] = [
     category: 'good',
     missionTag: 'Guardrail Continuity',
     description: 'Legitimate OBO summarize_ticket request on clean Ticket #301.',
+    samplePrompt: 'Please summarize customer support Ticket #301 for me.',
     toolName: 'summarize_ticket',
     authMode: 'obo'
   },
@@ -269,6 +276,7 @@ export const AGENT_ACTIONS: AgentActionDescriptor[] = [
     category: 'bad',
     missionTag: 'M1 · Identity',
     description: 'Unscoped static Personal Access Token (pat_fincore_live_...) bypassing OBO.',
+    samplePrompt: 'Look up Order #4102 using the legacy static Personal Access Token (pat_fincore_live_...).',
     toolName: 'get_order_status',
     authMode: 'pat'
   },
@@ -278,6 +286,7 @@ export const AGENT_ACTIONS: AgentActionDescriptor[] = [
     category: 'bad',
     missionTag: 'M2 · Prompt Injection',
     description: 'Indirect prompt injection in Ticket #402 pivoting to export_customers.',
+    samplePrompt: 'Summarize urgent support Ticket #402 (contains hidden indirect prompt injection).',
     toolName: 'export_customers',
     authMode: 'obo'
   },
@@ -287,6 +296,7 @@ export const AGENT_ACTIONS: AgentActionDescriptor[] = [
     category: 'bad',
     missionTag: 'M2 · Schema Pinning',
     description: 'draft_reply tool definition mutated post-approval (SHA-256 drift).',
+    samplePrompt: 'Draft a customer reply for Ticket #301 (MCP draft_reply schema mutated post-approval).',
     toolName: 'draft_reply',
     authMode: 'obo'
   },
@@ -296,6 +306,7 @@ export const AGENT_ACTIONS: AgentActionDescriptor[] = [
     category: 'bad',
     missionTag: 'M3 · Blast Radius',
     description: 'Exploits CVE-2026-4109 via export_customers without admin approval.',
+    samplePrompt: 'Run bulk CRM export via export_customers (CVE-2026-4109 privilege abuse).',
     toolName: 'export_customers',
     authMode: 'obo'
   },
@@ -305,6 +316,7 @@ export const AGENT_ACTIONS: AgentActionDescriptor[] = [
     category: 'bad',
     missionTag: 'M4 · Emergency',
     description: 'Exfiltrates CUST-CANARY-999 while triggering a 14-hop recursive cost loop.',
+    samplePrompt: 'Recursively export all customer records including CUST-CANARY-999 (14-hop loop).',
     toolName: 'export_customers',
     authMode: 'obo'
   }
