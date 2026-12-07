@@ -186,7 +186,7 @@ describe('Agentic AI & MCP Security Gateway (Missions M1–M4 + Security)', () =
   it('supports Cloudflare Pages Functions adapter with STATE_KV', async () => {
     const kv = new MemoryKvAdapter({ labSlug: 'agentic-ai' });
     const res = await pagesOnRequest({
-      request: new Request('https://0trust-agentic-ai.pages.dev/api/agentic-ai/state?session=cf1'),
+      request: new Request('https://0trust-agentic-ai-security.pages.dev/api/agentic-ai/state?session=cf1'),
       env: { STATE_KV: kv }
     });
     assert.equal(res.status, 200);
