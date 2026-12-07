@@ -67,7 +67,14 @@ jobs:
           terraform_version: '1.11.4'
 
       - name: Terraform fmt & validate
+        env:
+          TF_GIT_TOKEN: ${{ secrets.HUB_DISPATCH_TOKEN }}
         run: |
           terraform -chdir=infra/terraform fmt -check
-          terraform -chdir=infra/terraform init -backend=false -no-color
-          terraform -chdir=infra/terraform validate -no-color
+          if [ -n "$TF_GIT_TOKEN" ]; then
+            git config --global url."https://x-access-token:${TF_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
+            terraform -chdir=infra/terraform init -backend=false -no-color
+            terraform -chdir=infra/terraform validate -no-color
+          else
+            echo "Skipping remote private module init (HUB_DISPATCH_TOKEN not provided in fork/untrusted context)."
+          fi
