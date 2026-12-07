@@ -62,11 +62,11 @@ export const MissionBar: React.FC<MissionBarProps> = ({ missionAudit }) => {
   ];
 
   return (
-    <section className="flagship-mission-bar" aria-label="Security Missions">
+    <section className="agentic-mission-bar" aria-label="Security Missions">
       {cards.map((card) => (
         <div
           key={card.id}
-          className={`flagship-mission-card ${
+          className={`agentic-mission-card ${
             card.violation ? 'is-violation' : card.passed ? 'is-passed' : ''
           }`}
         >
@@ -88,9 +88,9 @@ export const MissionBar: React.FC<MissionBarProps> = ({ missionAudit }) => {
               </StatusBadge>
             )}
           </div>
-          <div className="flagship-mission-assertions">
+          <div className="agentic-mission-assertions">
             {card.assertions.map((a) => (
-              <div key={a.label} className="flagship-assertion-row">
+              <div key={a.label} className="agentic-assertion-row">
                 {card.violation && a.label.includes('Violation') ? (
                   <AlertTriangle size={13} style={{ color: 'var(--accent-crimson)', flexShrink: 0 }} />
                 ) : a.ok ? (

@@ -3,7 +3,7 @@
   "title": "Agentic AI & MCP Security Gateway",
   "domainLabel": "Agentic AI & MCP Security",
   "description": "Defend enterprise AI agents with OBO delegation, indirect prompt injection & tool schema pinning guardrails, a 3-Level surgical Kill Switch, and live gateway forensics.",
-  "repo": "c2pig/0trust-flagship-agentic-ai",
+  "repo": "c2pig/0trust-agentic-ai",
   "routePath": "/agentic-ai",
   "apiPrefix": "/api/agentic-ai",
   "standaloneUrl": "https://new-lab.0trust.dev/agentic-ai",
@@ -31,7 +31,7 @@
     "/api/agentic-ai/reset"
   ],
   "kvPrefixes": [
-    "flagship1:agentic:"
+    "lab:agentic:"
   ],
   "infraDependencies": [
     "managed-infrastructure/modules/cloudflare-pages-lab",

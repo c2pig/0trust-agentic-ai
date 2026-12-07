@@ -15,7 +15,7 @@ import {
   type TokenProof
 } from '../../src/contracts/agenticAiContract.ts';
 
-export const KV_KEY_PREFIX = 'flagship1:agentic:';
+export const KV_KEY_PREFIX = 'lab:agentic:';
 export const SESSION_TTL_SECONDS = 3600;
 const MAX_EVENTS = 50;
 

@@ -81,8 +81,8 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
   const badCount = state.events.filter((e) => e.category === 'bad').length;
 
   return (
-    <section className="flagship-pane" aria-label="MCP Security Gateway Control Plane">
-      <header className="flagship-pane-header">
+    <section className="agentic-pane" aria-label="MCP Security Gateway Control Plane">
+      <header className="agentic-pane-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Shield size={18} style={{ color: 'var(--accent-primary)' }} />
           <div>
@@ -105,12 +105,12 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
         )}
       </header>
 
-      <div className="flagship-tabs" role="tablist" aria-label="Control Plane Sections">
+      <div className="agentic-tabs" role="tablist" aria-label="Control Plane Sections">
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === 'telemetry'}
-          className={`flagship-tab ${activeTab === 'telemetry' ? 'is-active' : ''}`}
+          className={`agentic-tab ${activeTab === 'telemetry' ? 'is-active' : ''}`}
           onClick={() => onChangeTab('telemetry')}
         >
           <Activity size={14} />
@@ -126,7 +126,7 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
           type="button"
           role="tab"
           aria-selected={activeTab === 'policies'}
-          className={`flagship-tab ${activeTab === 'policies' ? 'is-active' : ''}`}
+          className={`agentic-tab ${activeTab === 'policies' ? 'is-active' : ''}`}
           onClick={() => onChangeTab('policies')}
         >
           <Lock size={14} />
@@ -137,7 +137,7 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
           type="button"
           role="tab"
           aria-selected={activeTab === 'kill-switch'}
-          className={`flagship-tab ${activeTab === 'kill-switch' ? 'is-active' : ''}`}
+          className={`agentic-tab ${activeTab === 'kill-switch' ? 'is-active' : ''}`}
           onClick={() => onChangeTab('kill-switch')}
         >
           <OctagonAlert size={14} />
@@ -145,16 +145,16 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
         </button>
       </div>
 
-      <div className="flagship-pane-body">
+      <div className="agentic-pane-body">
         {activeTab === 'telemetry' && (
           <>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-              <div className="flagship-segmented" role="group" aria-label="Filter telemetry events">
+              <div className="agentic-segmented" role="group" aria-label="Filter telemetry events">
                 {(['all', 'bad', 'good'] as const).map((mode) => (
                   <button
                     key={mode}
                     type="button"
-                    className={`flagship-segmented-btn ${filter === mode ? 'is-active' : ''}`}
+                    className={`agentic-segmented-btn ${filter === mode ? 'is-active' : ''}`}
                     onClick={() => setFilter(mode)}
                   >
                     {mode === 'all' ? 'All' : mode === 'bad' ? 'Bad' : 'Good'}
@@ -180,12 +180,12 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
                 No gateway events recorded yet. Invoke an action from the FinCore Personal AI Agent pane.
               </div>
             ) : (
-              <div className="flagship-telemetry-list">
+              <div className="agentic-telemetry-list">
                 {filteredEvents.map((evt) => (
                   <button
                     key={evt.id}
                     type="button"
-                    className="flagship-telemetry-row"
+                    className="agentic-telemetry-row"
                     onClick={() => onInspectEvent(evt)}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: '100%' }}>
@@ -221,7 +221,7 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
             {POLICY_ITEMS.map((item) => {
               const enabled = state.policies[item.key];
               return (
-                <div key={item.key} className="flagship-policy-row">
+                <div key={item.key} className="agentic-policy-row">
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-semibold)' }}>
@@ -251,7 +251,7 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
 
         {activeTab === 'kill-switch' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div className="flagship-kill-tier">
+            <div className="agentic-kill-tier">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>
                   <div style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-bold)' }}>
@@ -262,13 +262,13 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
                   </div>
                 </div>
               </div>
-              <div className="flagship-action-grid">
+              <div className="agentic-action-grid">
                 {(Object.keys(MCP_TOOL_REGISTRY) as McpToolName[]).map((tool) => {
                   const frozen = state.killSwitch.frozenTools[tool];
                   return (
                     <div
                       key={tool}
-                      className="flagship-policy-row"
+                      className="agentic-policy-row"
                       style={{ backgroundColor: 'var(--bg-surface)' }}
                     >
                       <code style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-semibold)' }}>
@@ -288,7 +288,7 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
               </div>
             </div>
 
-            <div className="flagship-kill-tier">
+            <div className="agentic-kill-tier">
               <div>
                 <div style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-bold)' }}>
                   Level 2 · Agent–User Session (Scoped CAEP)
@@ -297,14 +297,14 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
                   Revoke a specific human principal&apos;s agent session (401 SESSION_REVOKED).
                 </div>
               </div>
-              <div className="flagship-action-grid">
+              <div className="agentic-action-grid">
                 {(Object.keys(AGENT_USERS) as AgentUserId[]).map((uid) => {
                   const user = AGENT_USERS[uid];
                   const revoked = state.killSwitch.revokedUsers[uid];
                   return (
                     <div
                       key={uid}
-                      className="flagship-policy-row"
+                      className="agentic-policy-row"
                       style={{ backgroundColor: 'var(--bg-surface)' }}
                     >
                       <div>
@@ -329,7 +329,7 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
               </div>
             </div>
 
-            <div className={`flagship-kill-tier ${state.killSwitch.globalQuarantine ? 'is-critical' : ''}`}>
+            <div className={`agentic-kill-tier ${state.killSwitch.globalQuarantine ? 'is-critical' : ''}`}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                   <ShieldAlert size={18} style={{ color: 'var(--accent-crimson)', flexShrink: 0, marginTop: 2 }} />

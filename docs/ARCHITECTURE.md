@@ -1,16 +1,16 @@
-# Flagship 1 — Agentic AI & MCP Security Gateway (`0trust-flagship-agentic-ai`)
+# Agentic AI & MCP Security Gateway (`0trust-agentic-ai`)
 
 > **Public Route:** `https://new-lab.0trust.dev/agentic-ai`  
-> **API Prefix:** `/api/agentic-ai/*` · **KV Prefix:** `flagship1:agentic:` (1h TTL)  
-> **Terraform State:** `gs://0trust-dev-tfstate` (`prefix = "flagships/agentic-ai"`)
+> **API Prefix:** `/api/agentic-ai/*` · **KV Prefix:** `lab:agentic:` (1h TTL)  
+> **Terraform State:** `gs://0trust-dev-tfstate` (`prefix = "labs/agentic-ai"`)
 
 ---
 
 ## Architecture Overview
 
-![Flagship 1 Agentic AI & MCP Security Gateway Architecture](diagrams/agentic_ai_architecture.svg)
+![Agentic AI Agentic AI & MCP Security Gateway Architecture](diagrams/agentic_ai_architecture.svg)
 
-Flagship 1 implements an **Adaptive Split-View** Zero Trust workbench with strict separation between the **Operator / Engineering Task Screen** (Left Pane) and the **Security Role Control Plane** (Right Pane):
+Agentic AI implements an **Adaptive Split-View** Zero Trust workbench with strict separation between the **Operator / Engineering Task Screen** (Left Pane) and the **Security Role Control Plane** (Right Pane):
 
 1. **Edge & Identity (`0trust-lab-router` + Cloudflare Access):**
    - `new-lab.0trust.dev/agentic-ai` and `new-lab.0trust.dev/api/agentic-ai/*` are protected by Cloudflare Access (`Okta temp-security-pass`, 12h session).

@@ -6,9 +6,9 @@ import { createCloudRunApp } from '../server/app.ts';
 import { buildKvKey, SESSION_TTL_SECONDS } from '../server/engine/gatewayEngine.ts';
 import type { GatewaySessionState, InvokeActionResponse } from '../src/contracts/agenticAiContract.ts';
 
-const ROUTER_SECRET = 'flagship1-test-router-secret-0123456789';
+const ROUTER_SECRET = 'agentic-test-router-secret-0123456789';
 
-describe('Flagship 1 — Agentic AI & MCP Security Gateway (Missions M1–M4 + Security)', () => {
+describe('Agentic AI & MCP Security Gateway (Missions M1–M4 + Security)', () => {
   it('fails closed (403 FORBIDDEN_DIRECT_ORIGIN) on Cloud Run without valid X-Lab-Router-Secret', async () => {
     const app = createCloudRunApp({
       env: {
@@ -59,7 +59,7 @@ describe('Flagship 1 — Agentic AI & MCP Security Gateway (Missions M1–M4 + S
     assert.equal(initState.policies.toolSchemaPinning, false);
     assert.equal(initState.policies.dlpCanaryGuard, true);
     assert.equal(initState.policies.autoLoopBreaker, false);
-    assert.equal(buildKvKey(sessionId), `flagship1:agentic:${sessionId}`);
+    assert.equal(buildKvKey(sessionId), `lab:agentic:${sessionId}`);
     assert.equal(SESSION_TTL_SECONDS, 3600);
 
     // Broken-by-Default: PAT, Prompt Injection, and Mutated Tool all succeed (200 OK)
@@ -186,7 +186,7 @@ describe('Flagship 1 — Agentic AI & MCP Security Gateway (Missions M1–M4 + S
   it('supports Cloudflare Pages Functions adapter with STATE_KV', async () => {
     const kv = new MemoryKvAdapter({ labSlug: 'agentic-ai' });
     const res = await pagesOnRequest({
-      request: new Request('https://0trust-flagship-agentic-ai.pages.dev/api/agentic-ai/state?session=cf1'),
+      request: new Request('https://0trust-agentic-ai.pages.dev/api/agentic-ai/state?session=cf1'),
       env: { STATE_KV: kv }
     });
     assert.equal(res.status, 200);

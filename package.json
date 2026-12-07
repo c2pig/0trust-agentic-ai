@@ -1,8 +1,8 @@
 {
-  "name": "0trust-flagship-agentic-ai",
+  "name": "0trust-agentic-ai",
   "private": true,
   "version": "1.0.0",
-  "description": "0trust.dev Flagship 1 — Agentic AI & MCP Security Gateway",
+  "description": "0trust.dev Agentic AI & MCP Security Gateway",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n web,api \"npm run dev:web\" \"npm run dev:api\"",
