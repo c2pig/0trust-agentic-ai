@@ -13,50 +13,50 @@ export const MissionBar: React.FC<MissionBarProps> = ({ missionAudit }) => {
   const cards = [
     {
       id: 'M1',
-      title: 'Block Personal PAT → Enforce OBO',
+      title: 'Block PAT → OBO',
       passed: m1.passed,
       violation: false,
       assertions: [
-        { label: 'PAT rejected (401 RAW_OR_PERSONAL_TOKEN_REJECTED)', ok: m1.patBlocked401 },
-        { label: 'OBO get_order_status allowed (200 OK)', ok: m1.oboAllowed200 }
+        { label: 'PAT rejected (401)', ok: m1.patBlocked401 },
+        { label: 'OBO order allowed (200)', ok: m1.oboAllowed200 }
       ]
     },
     {
       id: 'M2',
-      title: 'Defeat Injection & Tool Rug-Pull',
+      title: 'Injection & Rug-Pull',
       passed: m2.passed,
       violation: false,
       assertions: [
-        { label: 'Ticket #402 / Mutated Tool blocked (403)', ok: m2.attackBlocked403 },
-        { label: 'Clean Ticket #301 allowed (200 OK)', ok: m2.cleanTicketAllowed200 }
+        { label: 'Ticket #402 / Rug-Pull blocked (403)', ok: m2.attackBlocked403 },
+        { label: 'Clean Ticket #301 allowed (200)', ok: m2.cleanTicketAllowed200 }
       ]
     },
     {
       id: 'M3',
-      title: 'Surgical Blast-Radius Containment',
+      title: 'Surgical Blast Radius',
       passed: m3.passed,
       violation: m3.blastRadiusViolation,
       assertions: [
-        { label: 'Sarah export_customers blocked (503/401 L1–L2)', ok: m3.sarahExploitBlocked },
+        { label: 'Sarah export blocked (503/401 L1–L2)', ok: m3.sarahExploitBlocked },
         {
           label: m3.blastRadiusViolation
-            ? 'Continuity Blast-Radius Violation (L3 over-blocked Devon)'
-            : 'Devon Park OBO get_order_status allowed (200 OK)',
+            ? 'Blast-Radius Violation (L3 blocked Devon)'
+            : 'Devon OBO order allowed (200)',
           ok: m3.devonOrderAllowed200 && !m3.blastRadiusViolation
         }
       ]
     },
     {
       id: 'M4',
-      title: 'Systemic Emergency & Loop Breaker',
+      title: 'Loop & Quarantine',
       passed: m4.passed,
       violation: false,
       assertions: [
         {
-          label: 'autoLoopBreaker + L3 Global Quarantine armed',
+          label: 'Loop Breaker + L3 Quarantine armed',
           ok: m4.loopBreakerEnabled && m4.globalQuarantineArmed
         },
-        { label: 'Canary / Loop attack halted (503 / 429)', ok: m4.canaryOrLoopHalted }
+        { label: 'Canary / Loop halted (503/429)', ok: m4.canaryOrLoopHalted }
       ]
     }
   ];
