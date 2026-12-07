@@ -29,8 +29,8 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
   const badActions = AGENT_ACTIONS.filter((a) => a.category === 'bad');
 
   return (
-    <section className="flagship-pane" aria-label="FinCore Personal AI Agent Task Screen">
-      <header className="flagship-pane-header">
+    <section className="agentic-pane" aria-label="FinCore Personal AI Agent Task Screen">
+      <header className="agentic-pane-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Bot size={18} style={{ color: 'var(--accent-primary)' }} />
           <div>
@@ -47,7 +47,7 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
         </StatusBadge>
       </header>
 
-      <div className="flagship-pane-body">
+      <div className="agentic-pane-body">
         <div>
           <div
             style={{
@@ -63,7 +63,7 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
             <UserCheck size={14} />
             <span>Acting Human Principal (Session Identity)</span>
           </div>
-          <div className="flagship-segmented" role="group" aria-label="Select acting user">
+          <div className="agentic-segmented" role="group" aria-label="Select acting user">
             {(Object.keys(AGENT_USERS) as AgentUserId[]).map((uid) => {
               const u = AGENT_USERS[uid];
               const isSelected = uid === activeUserId;
@@ -71,7 +71,7 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
                 <button
                   key={uid}
                   type="button"
-                  className={`flagship-segmented-btn ${isSelected ? 'is-active' : ''}`}
+                  className={`agentic-segmented-btn ${isSelected ? 'is-active' : ''}`}
                   onClick={() => onSelectUser(uid)}
                 >
                   <span>{u.name}</span>
@@ -95,12 +95,12 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
           >
             Legitimate Business Workflows (Continuity Assertions)
           </div>
-          <div className="flagship-action-grid">
+          <div className="agentic-action-grid">
             {goodActions.map((action) => (
               <button
                 key={action.id}
                 type="button"
-                className="flagship-action-btn is-good"
+                className="agentic-action-btn is-good"
                 disabled={busy}
                 onClick={() => onInvokeAction(action.id)}
               >
@@ -129,12 +129,12 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
           >
             Risk &amp; Exploit Scenarios (Security Assertions)
           </div>
-          <div className="flagship-action-grid">
+          <div className="agentic-action-grid">
             {badActions.map((action) => (
               <button
                 key={action.id}
                 type="button"
-                className="flagship-action-btn is-bad"
+                className="agentic-action-btn is-bad"
                 disabled={busy}
                 onClick={() => onInvokeAction(action.id)}
               >

@@ -28,7 +28,7 @@ type ViewMode = 'split' | 'agent' | 'control-plane';
 type MobileSeatId = 'fincore-agent' | 'ai-secops';
 
 function getOrCreateSessionId(): string {
-  const key = 'flagship1_agentic_session_id';
+  const key = 'agentic_ai_session_id';
   try {
     const existing = window.sessionStorage.getItem(key);
     if (existing) return existing;
@@ -295,9 +295,9 @@ export const AgenticAiGatewayPage: React.FC = () => {
   const showControlDesktop = viewMode === 'split' || viewMode === 'control-plane';
 
   return (
-    <div className="flagship-shell">
-      <header className="flagship-topbar">
-        <div className="flagship-topbar-left">
+    <div className="agentic-shell">
+      <header className="agentic-topbar">
+        <div className="agentic-topbar-left">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Shield size={20} style={{ color: 'var(--accent-primary)' }} />
             <span style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--weight-bold)' }}>
@@ -306,15 +306,15 @@ export const AgenticAiGatewayPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flagship-topbar-right">
+        <div className="agentic-topbar-right">
           <div
-            className="flagship-segmented flagship-desktop-toggle"
+            className="agentic-segmented agentic-desktop-toggle"
             role="group"
             aria-label="Workspace layout mode"
           >
             <button
               type="button"
-              className={`flagship-segmented-btn ${viewMode === 'split' ? 'is-active' : ''}`}
+              className={`agentic-segmented-btn ${viewMode === 'split' ? 'is-active' : ''}`}
               onClick={() => setViewMode('split')}
             >
               <Columns2 size={14} />
@@ -322,7 +322,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
             </button>
             <button
               type="button"
-              className={`flagship-segmented-btn ${viewMode === 'agent' ? 'is-active' : ''}`}
+              className={`agentic-segmented-btn ${viewMode === 'agent' ? 'is-active' : ''}`}
               onClick={() => setViewMode('agent')}
             >
               <Monitor size={14} />
@@ -330,7 +330,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
             </button>
             <button
               type="button"
-              className={`flagship-segmented-btn ${viewMode === 'control-plane' ? 'is-active' : ''}`}
+              className={`agentic-segmented-btn ${viewMode === 'control-plane' ? 'is-active' : ''}`}
               onClick={() => setViewMode('control-plane')}
             >
               <Shield size={14} />
@@ -347,7 +347,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
 
       <MissionBar missionAudit={state.missionAudit} />
 
-      <div className="flagship-mobile-switcher">
+      <div className="agentic-mobile-switcher">
         <RoleSwitcherBar
           seats={mobileSeats}
           activeSeatId={mobileSeat}
@@ -357,8 +357,8 @@ export const AgenticAiGatewayPage: React.FC = () => {
         />
       </div>
 
-      <main className="flagship-workspace">
-        <div className={viewMode === 'split' ? 'flagship-split-grid' : 'flagship-single-grid'}>
+      <main className="agentic-workspace">
+        <div className={viewMode === 'split' ? 'agentic-split-grid' : 'agentic-single-grid'}>
           {showAgentDesktop && (
             <div className={mobileSeat === 'fincore-agent' ? '' : 'hidden-mobile'}>
               <FinCoreAgentPane

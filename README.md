@@ -1,4 +1,4 @@
-# Flagship 1 — Agentic AI & MCP Security Gateway (`0trust-flagship-agentic-ai`)
+# Agentic AI & MCP Security Gateway (`0trust-agentic-ai`)
 
 Interactive Zero Trust workbench for **Agentic AI & Model Context Protocol (MCP) Security**, deployed at `https://new-lab.0trust.dev/agentic-ai`.
 

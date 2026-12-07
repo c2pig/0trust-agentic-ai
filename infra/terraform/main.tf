@@ -12,7 +12,7 @@ module "agentic_ai_pages" {
   cloudflare_account_id = var.cloudflare_account_id
   cloudflare_zone_id    = var.cloudflare_zone_id
   state_kv_namespace_id = var.state_kv_namespace_id
-  pages_project_name    = "0trust-flagship-agentic-ai"
+  pages_project_name    = "0trust-agentic-ai"
   enable_custom_domain  = false
 
   plain_env_vars = {

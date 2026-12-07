@@ -1,13 +1,13 @@
-/* Flagship 1 — Agentic AI & MCP Security Gateway (Adaptive Split-View) */
+/* Agentic AI & MCP Security Gateway (Adaptive Split-View) */
 
-.flagship-shell {
+.agentic-shell {
   min-height: 100vh;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   padding-bottom: 76px;
 }
 
-.flagship-topbar {
+.agentic-topbar {
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
   padding: 12px 20px;
@@ -18,21 +18,21 @@
   flex-wrap: wrap;
 }
 
-.flagship-topbar-left {
+.agentic-topbar-left {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
 }
 
-.flagship-topbar-right {
+.agentic-topbar-right {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.flagship-segmented {
+.agentic-segmented {
   display: inline-flex;
   align-items: center;
   padding: 3px;
@@ -42,7 +42,7 @@
   gap: 2px;
 }
 
-.flagship-segmented-btn {
+.agentic-segmented-btn {
   border: none;
   background: transparent;
   color: var(--text-secondary);
@@ -56,13 +56,13 @@
   gap: 6px;
 }
 
-.flagship-segmented-btn.is-active {
+.agentic-segmented-btn.is-active {
   background-color: var(--bg-surface);
   color: var(--text-primary);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
-.flagship-mission-bar {
+.agentic-mission-bar {
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
   padding: 12px 20px;
@@ -71,7 +71,7 @@
   gap: 10px;
 }
 
-.flagship-mission-card {
+.agentic-mission-card {
   padding: 10px 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
@@ -81,17 +81,17 @@
   gap: 6px;
 }
 
-.flagship-mission-card.is-passed {
+.agentic-mission-card.is-passed {
   border-color: var(--accent-emerald-border);
   background-color: var(--accent-emerald-dim);
 }
 
-.flagship-mission-card.is-violation {
+.agentic-mission-card.is-violation {
   border-color: var(--accent-crimson-border);
   background-color: var(--accent-crimson-dim);
 }
 
-.flagship-mission-assertions {
+.agentic-mission-assertions {
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -99,32 +99,32 @@
   color: var(--text-secondary);
 }
 
-.flagship-assertion-row {
+.agentic-assertion-row {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.flagship-workspace {
+.agentic-workspace {
   padding: 16px 20px;
   max-width: 1600px;
   margin: 0 auto;
 }
 
-.flagship-split-grid {
+.agentic-split-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   gap: 16px;
   align-items: start;
 }
 
-.flagship-single-grid {
+.agentic-single-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
-.flagship-pane {
+.agentic-pane {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
@@ -133,7 +133,7 @@
   flex-direction: column;
 }
 
-.flagship-pane-header {
+.agentic-pane-header {
   padding: 12px 16px;
   border-bottom: 1px solid var(--border-subtle);
   background-color: var(--bg-elevated);
@@ -144,20 +144,20 @@
   flex-wrap: wrap;
 }
 
-.flagship-pane-body {
+.agentic-pane-body {
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.flagship-action-grid {
+.agentic-action-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
-.flagship-action-btn {
+.agentic-action-btn {
   text-align: left;
   padding: 10px 12px;
   border-radius: var(--radius-md);
@@ -170,25 +170,25 @@
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.flagship-action-btn:hover:not(:disabled) {
+.agentic-action-btn:hover:not(:disabled) {
   border-color: var(--border-strong);
   background-color: var(--bg-canvas);
 }
 
-.flagship-action-btn:disabled {
+.agentic-action-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.flagship-action-btn.is-bad {
+.agentic-action-btn.is-bad {
   border-left: 3px solid var(--accent-crimson);
 }
 
-.flagship-action-btn.is-good {
+.agentic-action-btn.is-good {
   border-left: 3px solid var(--accent-emerald);
 }
 
-.flagship-tabs {
+.agentic-tabs {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -197,7 +197,7 @@
   background-color: var(--bg-surface);
 }
 
-.flagship-tab {
+.agentic-tab {
   border: none;
   background: transparent;
   padding: 10px 12px;
@@ -211,12 +211,12 @@
   gap: 6px;
 }
 
-.flagship-tab.is-active {
+.agentic-tab.is-active {
   color: var(--accent-primary);
   border-bottom-color: var(--accent-primary);
 }
 
-.flagship-telemetry-list {
+.agentic-telemetry-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -224,7 +224,7 @@
   overflow-y: auto;
 }
 
-.flagship-telemetry-row {
+.agentic-telemetry-row {
   width: 100%;
   text-align: left;
   padding: 10px 12px;
@@ -237,12 +237,12 @@
   gap: 5px;
 }
 
-.flagship-telemetry-row:hover {
+.agentic-telemetry-row:hover {
   border-color: var(--accent-primary-border);
   background-color: var(--bg-canvas);
 }
 
-.flagship-policy-row {
+.agentic-policy-row {
   padding: 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
@@ -253,7 +253,7 @@
   gap: 12px;
 }
 
-.flagship-kill-tier {
+.agentic-kill-tier {
   padding: 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
@@ -263,34 +263,34 @@
   gap: 10px;
 }
 
-.flagship-kill-tier.is-critical {
+.agentic-kill-tier.is-critical {
   border-color: var(--accent-crimson-border);
   background-color: var(--accent-crimson-dim);
 }
 
-.flagship-mobile-switcher {
+.agentic-mobile-switcher {
   display: none;
   padding: 10px 20px 0;
 }
 
-.flagship-desktop-toggle {
+.agentic-desktop-toggle {
   display: inline-flex;
 }
 
 @media (max-width: 1279px) {
-  .flagship-mission-bar {
+  .agentic-mission-bar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .flagship-split-grid {
+  .agentic-split-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .flagship-mobile-switcher {
+  .agentic-mobile-switcher {
     display: block;
   }
 
-  .flagship-desktop-toggle {
+  .agentic-desktop-toggle {
     display: none;
   }
 
@@ -300,11 +300,11 @@
 }
 
 @media (max-width: 720px) {
-  .flagship-mission-bar {
+  .agentic-mission-bar {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .flagship-action-grid {
+  .agentic-action-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
