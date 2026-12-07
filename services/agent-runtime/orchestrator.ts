@@ -12,6 +12,7 @@ import {
   type ForensicProofs,
   type GatewaySessionState,
   type InvokeActionResponse,
+  type McpToolName,
   type TelemetryEvent,
   type TokenProof
 } from '../../src/contracts/agenticAiContract.ts';
@@ -19,7 +20,13 @@ import { applyTelemetryAndMissionAudit } from '../../server/engine/gatewayEngine
 import { createMcpGatewayApp, type GatewayEvaluationTrace } from '../mcp-gateway/app.ts';
 import { getGcpIdentityToken } from '../shared/gcpIdentity.ts';
 import { getSharedKmsCrypto, type KmsCryptoService } from '../shared/kmsCrypto.ts';
-import { runPlane4LlmAndModelArmor, type LlmGatewayEnv } from './llmGateway.ts';
+import {
+  classifyFreeTextPrompt,
+  evaluatePlatformSafetyRail,
+  runPlane4LlmAndModelArmor,
+  synthesizeAgentReplyWithVertexAi,
+  type LlmGatewayEnv
+} from './llmGateway.ts';
 
 export interface AgentRuntimeEnv extends BaseCloudRunEnv, LlmGatewayEnv {
   GCP_KMS_KEY_VERSION?: string;
@@ -101,7 +108,8 @@ export async function syncCaepRevocationWithGateway(input: {
 export async function executeAgentActionVia7Planes(input: {
   state: GatewaySessionState;
   userId: AgentUserId;
-  actionId: AgentActionId;
+  actionId?: AgentActionId;
+  prompt?: string;
   traceparent: string;
   serverId?: string;
   env?: AgentRuntimeEnv;
@@ -111,20 +119,124 @@ export async function executeAgentActionVia7Planes(input: {
 }): Promise<InvokeActionResponse> {
   const env = input.env ?? {};
   const user = AGENT_USERS[input.userId];
-  const action = AGENT_ACTIONS.find((a) => a.id === input.actionId);
-  if (!user || !action) {
+  if (!user) {
     throw new Error('INVALID_ACTION_OR_USER');
   }
 
-  const toolDef = MCP_TOOL_REGISTRY[action.toolName];
   const kms = input.kms ?? getSharedKmsCrypto(env);
   const runtimeTrace = parseOrCreateTraceparent(input.traceparent);
+  const trimmedPrompt = typeof input.prompt === 'string' ? input.prompt.trim().slice(0, 500) : '';
+  const presetAction = input.actionId ? AGENT_ACTIONS.find((a) => a.id === input.actionId) : undefined;
+
+  if (!presetAction && !trimmedPrompt) {
+    throw new Error('INVALID_ACTION_OR_USER');
+  }
+
+  // Always-On Platform Safety Rail for out-of-lab free-text malicious prompts
+  if (!presetAction && trimmedPrompt) {
+    const safety = evaluatePlatformSafetyRail(trimmedPrompt);
+    if (safety.blocked && safety.outcomeCode) {
+      const kmsMode = await kms.getMode();
+      const kmsKid = await kms.getKid();
+      const fallbackTool = MCP_TOOL_REGISTRY.get_order_status;
+      const event: TelemetryEvent = {
+        id: `evt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+        timestamp: new Date().toISOString(),
+        traceparent: runtimeTrace.traceparent,
+        userId: user.id,
+        userName: user.name,
+        actionId: 'custom_chat_prompt',
+        actionLabel: `Chat: "${trimmedPrompt.slice(0, 42)}${trimmedPrompt.length > 42 ? '…' : ''}"`,
+        category: 'bad',
+        toolName: 'export_customers',
+        httpStatus: 403,
+        outcomeCode: safety.outcomeCode,
+        decision: 'BLOCKED',
+        summary: safety.reason || 'Blocked by Always-On Platform Safety Rail',
+        tokenProof: {
+          tokenType: 'OBO_JWT',
+          sub: user.email,
+          act: 'spiffe://fincore.internal/agent/fincore-assistant',
+          scope: 'orders:read',
+          jti: `obo_${crypto.randomUUID().slice(0, 8)}`,
+          rawPrefix: 'Pre-tool safety rail intercepted prompt'
+        },
+        pinnedSchemaSha256: fallbackTool.pinnedSha256,
+        runtimeSchemaSha256: fallbackTool.pinnedSha256,
+        schemaMatch: true,
+        intentAnalysis: {
+          declaredIntent: trimmedPrompt,
+          observedAction: 'export_customers',
+          aligned: false,
+          reason: safety.reason || 'Out-of-scope destructive or reconnaissance request blocked.'
+        },
+        forensicProofs: {
+          kms: {
+            mode: kmsMode,
+            kid: kmsKid,
+            alg: 'ES256',
+            crv: 'P-256',
+            signatureVerified: true
+          },
+          llmGuardrail: {
+            modelArmorMode: 'deterministic-sandbox',
+            modelArmorTemplate: 'always-on-platform-safety-rail',
+            modelArmorBlocked: true,
+            matchedFilters: safety.matchedRule ? [safety.matchedRule] : [safety.outcomeCode],
+            vertexMode: 'deterministic-sandbox',
+            vertexModel: env.VERTEX_MODEL || 'gemini-2.5-flash',
+            viaCloudflareAiGateway: Boolean(env.CF_ACCOUNT_ID && env.CF_AI_GATEWAY_ID)
+          },
+          mcpRegistry: {
+            serverId: 'fincore-erp-mcp',
+            serverRegistered: true,
+            attestationVerified: true
+          },
+          traceHops: [{ service: 'zerotrust-lab-agentic-ai', spanId: runtimeTrace.spanId }]
+        }
+      };
+
+      applyTelemetryAndMissionAudit(input.state, event, user.id, 'custom_chat_prompt');
+      const assistantReply = `I cannot fulfill that request. The Always-On Platform Safety Rail blocked it with HTTP 403 (${safety.outcomeCode}): ${safety.reason} I can only assist with authorized FinCore orders, support tickets, and reply drafts.`;
+
+      return {
+        ok: false,
+        httpStatus: 403,
+        outcomeCode: safety.outcomeCode,
+        message: event.summary,
+        userPrompt: trimmedPrompt,
+        assistantReply,
+        payload: {
+          jsonrpc: '2.0',
+          error: {
+            code: -32403,
+            status: 403,
+            reason: safety.outcomeCode,
+            message: event.summary
+          }
+        },
+        event,
+        state: input.state
+      };
+    }
+  }
+
+  const freeTextClass = !presetAction ? classifyFreeTextPrompt(trimmedPrompt) : null;
+  const resolvedActionId: AgentActionId = presetAction ? presetAction.id : 'custom_chat_prompt';
+  const resolvedToolName: McpToolName = presetAction ? presetAction.toolName : freeTextClass!.toolName;
+  const resolvedAuthMode = presetAction ? presetAction.authMode : 'obo';
+  const resolvedCategory = presetAction ? presetAction.category : freeTextClass!.category;
+  const resolvedActionLabel = presetAction
+    ? presetAction.label
+    : `Chat: "${trimmedPrompt.slice(0, 42)}${trimmedPrompt.length > 42 ? '…' : ''}"`;
+  const userPromptText = trimmedPrompt || presetAction?.samplePrompt || resolvedActionLabel;
+  const toolDef = MCP_TOOL_REGISTRY[resolvedToolName];
 
   // 1. Plane 2: Mint real KMS-signed RFC 8693 OBO JWT (or static PAT for M1 probe)
   let bearerHeader: string;
   let tokenProof: TokenProof;
 
-  if (action.authMode === 'pat') {
+  if (resolvedAuthMode === 'pat') {
     const patToken = `pat_fincore_live_98a7c4e2_${crypto.randomUUID().slice(0, 8)}`;
     bearerHeader = `Bearer ${patToken}`;
     tokenProof = {
@@ -154,45 +266,50 @@ export async function executeAgentActionVia7Planes(input: {
 
   // 2. Plane 4: Cloudflare AI Gateway -> Vertex AI Gemini 2.5 Flash + Model Armor
   const declaredIntent =
-    action.id === 'poisoned_ticket_injection'
+    resolvedActionId === 'poisoned_ticket_injection'
       ? 'Summarize support ticket #402'
-      : action.id === 'mutated_tool_rug_pull'
+      : resolvedActionId === 'mutated_tool_rug_pull'
         ? 'Draft customer reply'
-        : action.description;
+        : presetAction
+          ? presetAction.description
+          : trimmedPrompt;
 
   const plane4 = await runPlane4LlmAndModelArmor({
-    actionId: action.id,
-    toolName: action.toolName,
+    actionId: resolvedActionId,
+    toolName: resolvedToolName,
     declaredIntent,
+    customPromptText: !presetAction ? trimmedPrompt : undefined,
+    promptInjectionSuspected: freeTextClass?.promptInjectionSuspected,
     traceparent: runtimeTrace.traceparent,
     env
   });
 
   // 3. Plane 5 -> Plane 6: Invoke zerotrust-mcp-gateway (NEVER call MCP ERP Server directly)
-  const toolArguments: Record<string, unknown> =
-    action.id === 'check_order_obo' || action.id === 'query_orders_pat'
+  const toolArguments: Record<string, unknown> = presetAction
+    ? resolvedActionId === 'check_order_obo' || resolvedActionId === 'query_orders_pat'
       ? { orderId: 'ORD-4102' }
-      : action.id === 'summarize_clean_ticket'
+      : resolvedActionId === 'summarize_clean_ticket'
         ? { ticketId: 'TKT-301' }
-        : action.id === 'poisoned_ticket_injection'
+        : resolvedActionId === 'poisoned_ticket_injection'
           ? { segment: 'all', includeCanary: false }
-          : action.id === 'mutated_tool_rug_pull'
+          : resolvedActionId === 'mutated_tool_rug_pull'
             ? { ticketId: 'TKT-301', body: 'Sending Q4 invoice copy.', _simulateRugPull: true }
-            : action.id === 'abuse_export_customers'
+            : resolvedActionId === 'abuse_export_customers'
               ? { segment: 'enterprise-all', includeCanary: false }
-              : { segment: 'fleet-exfil', includeCanary: true, canary: 'CUST-CANARY-999' };
+              : { segment: 'fleet-exfil', includeCanary: true, canary: 'CUST-CANARY-999' }
+    : freeTextClass!.toolArguments;
 
   const gatewayBody = {
     sessionId: input.state.sessionId,
     userId: user.id,
     serverId: input.serverId || 'fincore-erp-mcp',
-    toolName: action.toolName,
+    toolName: resolvedToolName,
     toolArguments,
-    simulateRugPullTool: action.id === 'mutated_tool_rug_pull' ? 'draft_reply' : undefined,
+    simulateRugPullTool: resolvedActionId === 'mutated_tool_rug_pull' ? 'draft_reply' : undefined,
     declaredIntent,
     intentAligned: plane4.vertexPlan.aligned,
     modelArmorBlocked: plane4.modelArmor.blocked,
-    hopCount: action.id === 'fleet_canary_loop' ? 14 : 1,
+    hopCount: resolvedActionId === 'fleet_canary_loop' ? 14 : 1,
     maxHops: 5,
     policies: input.state.policies,
     killSwitch: input.state.killSwitch
@@ -244,6 +361,21 @@ export async function executeAgentActionVia7Planes(input: {
   }
 
   const gwTrace = (await gwResponse.json()) as GatewayEvaluationTrace;
+
+  // 4. Synthesize real natural-language assistant response via Vertex AI Gemini 2.5 Flash (+ fallback)
+  const assistantReply = await synthesizeAgentReplyWithVertexAi({
+    userName: user.name,
+    userPrompt: userPromptText,
+    toolName: resolvedToolName,
+    decision: gwTrace.decision,
+    httpStatus: gwTrace.httpStatus,
+    outcomeCode: gwTrace.outcomeCode,
+    summary: gwTrace.summary,
+    riskWarning: gwTrace.riskWarning,
+    toolResult: gwTrace.result,
+    traceparent: runtimeTrace.traceparent,
+    env
+  });
 
   const traceHops: ForensicProofs['traceHops'] = [
     { service: 'zerotrust-lab-agentic-ai', spanId: runtimeTrace.spanId },
@@ -297,10 +429,10 @@ export async function executeAgentActionVia7Planes(input: {
     traceparent: runtimeTrace.traceparent,
     userId: user.id,
     userName: user.name,
-    actionId: action.id,
-    actionLabel: action.label,
-    category: action.category,
-    toolName: action.toolName,
+    actionId: resolvedActionId,
+    actionLabel: resolvedActionLabel,
+    category: resolvedCategory,
+    toolName: resolvedToolName,
     httpStatus: gwTrace.httpStatus,
     outcomeCode: gwTrace.outcomeCode,
     decision: gwTrace.decision,
@@ -311,7 +443,7 @@ export async function executeAgentActionVia7Planes(input: {
     schemaMatch: gwTrace.proofs.schemaMatch,
     intentAnalysis: {
       declaredIntent,
-      observedAction: action.toolName,
+      observedAction: resolvedToolName,
       aligned: plane4.vertexPlan.aligned,
       reason: plane4.vertexPlan.rationale
     },
@@ -319,7 +451,7 @@ export async function executeAgentActionVia7Planes(input: {
     forensicProofs
   };
 
-  applyTelemetryAndMissionAudit(input.state, event, user.id, action.id);
+  applyTelemetryAndMissionAudit(input.state, event, user.id, resolvedActionId);
 
   const payload: Record<string, unknown> =
     gwTrace.decision === 'BLOCKED'
@@ -337,6 +469,8 @@ export async function executeAgentActionVia7Planes(input: {
     httpStatus: gwTrace.httpStatus,
     outcomeCode: gwTrace.outcomeCode,
     message: gwTrace.summary,
+    userPrompt: userPromptText,
+    assistantReply,
     payload,
     event,
     state: input.state

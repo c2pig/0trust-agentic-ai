@@ -24,7 +24,8 @@ export async function onRequestPost({
   }
 
   const userId = String(parsed.body.userId || '').trim() as AgentUserId;
-  const actionId = String(parsed.body.actionId || '').trim() as AgentActionId;
+  const rawActionId = typeof parsed.body.actionId === 'string' ? parsed.body.actionId.trim() : '';
+  const prompt = typeof parsed.body.prompt === 'string' ? parsed.body.prompt.trim().slice(0, 500) : '';
   const serverId =
     typeof parsed.body.serverId === 'string' && parsed.body.serverId.trim().length > 0
       ? parsed.body.serverId.trim()
@@ -33,8 +34,13 @@ export async function onRequestPost({
   if (!(userId in AGENT_USERS)) {
     return Response.json({ error: 'INVALID_USER_ID', userId }, { status: 400 });
   }
-  if (!AGENT_ACTIONS.some((a) => a.id === actionId)) {
+
+  const actionId = rawActionId ? (rawActionId as AgentActionId) : undefined;
+  if (actionId && !AGENT_ACTIONS.some((a) => a.id === actionId)) {
     return Response.json({ error: 'INVALID_ACTION_ID', actionId }, { status: 400 });
+  }
+  if (!actionId && !prompt) {
+    return Response.json({ error: 'MISSING_ACTION_OR_PROMPT' }, { status: 400 });
   }
 
   const trace = parseOrCreateTraceparent(request.headers.get('traceparent'));
@@ -43,6 +49,7 @@ export async function onRequestPost({
     state,
     userId,
     actionId,
+    prompt: prompt || undefined,
     serverId,
     traceparent: trace.traceparent,
     env,

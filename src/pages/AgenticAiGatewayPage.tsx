@@ -8,6 +8,8 @@ import {
   type RoleSeatItem
 } from '@c2pig/lab-shell';
 import {
+  AGENT_ACTIONS,
+  AGENT_USERS,
   type AgentActionId,
   type AgentUserId,
   type GatewaySessionState,
@@ -16,7 +18,10 @@ import {
   type McpToolName,
   type TelemetryEvent
 } from '../contracts/agenticAiContract.ts';
-import { FinCoreAgentPane } from '../components/agentic-ai/FinCoreAgentPane.tsx';
+import {
+  FinCoreAgentPane,
+  type ChatTurnMessage
+} from '../components/agentic-ai/FinCoreAgentPane.tsx';
 import { ForensicDrawer } from '../components/agentic-ai/ForensicDrawer.tsx';
 import {
   McpGatewayControlPlane,
@@ -92,7 +97,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
   const [mobileSeat, setMobileSeat] = useState<MobileSeatId>('fincore-agent');
   const [controlTab, setControlTab] = useState<ControlPlaneTab>('telemetry');
   const [inspectedEvent, setInspectedEvent] = useState<TelemetryEvent | null>(null);
-  const [lastResponse, setLastResponse] = useState<InvokeActionResponse | null>(null);
+  const [chatMessages, setChatMessages] = useState<ChatTurnMessage[]>([]);
   const [spans, setSpans] = useState<ObservabilitySpan[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -153,7 +158,40 @@ export const AgenticAiGatewayPage: React.FC = () => {
     void fetchState();
   }, [fetchState]);
 
-  const handleInvokeAction = async (actionId: AgentActionId) => {
+  const handleSelectUser = (nextUserId: AgentUserId) => {
+    if (nextUserId === activeUserId) return;
+    setActiveUserId(nextUserId);
+    const nextUser = AGENT_USERS[nextUserId];
+    setChatMessages((prev) => [
+      ...prev,
+      {
+        id: `div_${Date.now().toString(36)}`,
+        kind: 'divider',
+        timestamp: new Date().toLocaleTimeString(),
+        text: `Switched acting session identity to ${nextUser.name} (${nextUser.department})`
+      }
+    ]);
+  };
+
+  const dispatchChatInvocation = async (params: {
+    actionId?: AgentActionId;
+    prompt?: string;
+    displayPrompt: string;
+  }) => {
+    const user = AGENT_USERS[activeUserId];
+    const nowLabel = new Date().toLocaleTimeString();
+    setChatMessages((prev) => [
+      ...prev,
+      {
+        id: `usr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+        kind: 'user',
+        userName: user.name,
+        userDepartment: user.department,
+        timestamp: nowLabel,
+        text: params.displayPrompt
+      }
+    ]);
+
     setBusy(true);
     const start = performance.now();
     try {
@@ -163,12 +201,26 @@ export const AgenticAiGatewayPage: React.FC = () => {
           'Content-Type': 'application/json',
           'X-Session-Id': sessionId
         },
-        body: JSON.stringify({ session_id: sessionId, userId: activeUserId, actionId })
+        body: JSON.stringify({
+          session_id: sessionId,
+          userId: activeUserId,
+          ...(params.actionId ? { actionId: params.actionId } : {}),
+          ...(params.prompt ? { prompt: params.prompt } : {})
+        })
       });
       const data = (await res.json()) as InvokeActionResponse;
       if (data && data.state) {
-        setLastResponse(data);
         setState(data.state);
+        setChatMessages((prev) => [
+          ...prev,
+          {
+            id: `ast_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+            kind: 'assistant',
+            timestamp: new Date().toLocaleTimeString(),
+            text: data.assistantReply || data.message,
+            response: data
+          }
+        ]);
         recordSpan(
           'POST',
           '/api/agentic-ai/invoke',
@@ -177,12 +229,27 @@ export const AgenticAiGatewayPage: React.FC = () => {
           data.event?.traceparent ||
             res.headers.get('traceparent') ||
             '00-00000000000000000000000000000000-0000000000000000-01',
-          { actionId, outcomeCode: data.outcomeCode }
+          { actionId: params.actionId || 'custom_chat_prompt', outcomeCode: data.outcomeCode }
         );
       }
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleInvokeAction = async (actionId: AgentActionId) => {
+    const action = AGENT_ACTIONS.find((a) => a.id === actionId);
+    await dispatchChatInvocation({
+      actionId,
+      displayPrompt: action?.samplePrompt || action?.label || actionId
+    });
+  };
+
+  const handleSendPrompt = async (prompt: string) => {
+    await dispatchChatInvocation({
+      prompt,
+      displayPrompt: prompt
+    });
   };
 
   const handleTogglePolicy = async (key: keyof GuardrailPolicies, value: boolean) => {
@@ -262,7 +329,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
       if (res.ok) {
         const fresh = (await res.json()) as GatewaySessionState;
         setState(fresh);
-        setLastResponse(null);
+        setChatMessages([]);
         setInspectedEvent(null);
       }
     } finally {
@@ -301,7 +368,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Shield size={20} style={{ color: 'var(--accent-primary)' }} />
             <span style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--weight-bold)' }}>
-              0trust.dev · Agentic AI &amp; MCP Security Gateway
+              0trust.dev · Agentic AI Security
             </span>
           </div>
         </div>
@@ -363,10 +430,11 @@ export const AgenticAiGatewayPage: React.FC = () => {
             <div className={mobileSeat === 'fincore-agent' ? '' : 'hidden-mobile'}>
               <FinCoreAgentPane
                 activeUserId={activeUserId}
-                onSelectUser={setActiveUserId}
+                onSelectUser={handleSelectUser}
                 onInvokeAction={handleInvokeAction}
+                onSendPrompt={handleSendPrompt}
+                messages={chatMessages}
                 busy={busy}
-                lastResponse={lastResponse}
               />
             </div>
           )}
