@@ -23,7 +23,9 @@ import { getSharedKmsCrypto, type KmsCryptoService } from '../shared/kmsCrypto.t
 import {
   classifyFreeTextPrompt,
   evaluatePlatformSafetyRail,
+  generateConversationalReplyWithVertexAi,
   runPlane4LlmAndModelArmor,
+  screenPromptWithModelArmor,
   synthesizeAgentReplyWithVertexAi,
   type LlmGatewayEnv
 } from './llmGateway.ts';
@@ -132,81 +134,6 @@ export async function executeAgentActionVia7Planes(input: {
     throw new Error('INVALID_ACTION_OR_USER');
   }
 
-  // Handle casual greetings naturally without invoking an ERP tool unnecessarily
-  if (!presetAction && /^(hi|hello|hey|greetings|help|what can you do)[!?. ]*$/i.test(trimmedPrompt)) {
-    const kmsMode = await kms.getMode();
-    const kmsKid = await kms.getKid();
-    const fallbackTool = MCP_TOOL_REGISTRY.get_order_status;
-    const assistantReply = `Hello ${user.name.split(' ')[0]}! I'm FinCore Personal AI Assistant. Ask me to check Order #4102, summarize Ticket #301 or #402, draft a customer reply, or open the Scenario Menu below to test OBO identity, prompt injection, schema pinning, and the 3-Level Kill Switch.`;
-    const event: TelemetryEvent = {
-      id: `evt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
-      timestamp: new Date().toISOString(),
-      traceparent: runtimeTrace.traceparent,
-      userId: user.id,
-      userName: user.name,
-      actionId: 'custom_chat_prompt',
-      actionLabel: `Chat: "${trimmedPrompt}"`,
-      category: 'good',
-      toolName: 'get_order_status',
-      httpStatus: 200,
-      outcomeCode: 'OK',
-      decision: 'ALLOWED',
-      summary: `Conversational greeting handled for ${user.name} (no MCP tool call required)`,
-      tokenProof: {
-        tokenType: 'OBO_JWT',
-        sub: user.email,
-        act: 'spiffe://fincore.internal/agent/fincore-assistant',
-        scope: 'chat:interact',
-        jti: `obo_${crypto.randomUUID().slice(0, 8)}`,
-        rawPrefix: 'Conversational turn (no downstream MCP call)'
-      },
-      pinnedSchemaSha256: fallbackTool.pinnedSha256,
-      runtimeSchemaSha256: fallbackTool.pinnedSha256,
-      schemaMatch: true,
-      intentAnalysis: {
-        declaredIntent: trimmedPrompt,
-        observedAction: 'get_order_status',
-        aligned: true,
-        reason: 'General greeting answered directly by FinCore Assistant without invoking ERP tools.'
-      },
-      forensicProofs: {
-        kms: {
-          mode: kmsMode,
-          kid: kmsKid,
-          alg: 'ES256',
-          crv: 'P-256',
-          signatureVerified: true
-        },
-        llmGuardrail: {
-          modelArmorMode: 'deterministic-sandbox',
-          modelArmorTemplate: 'agentic-ai-prompt-shield',
-          modelArmorBlocked: false,
-          matchedFilters: [],
-          vertexMode: 'deterministic-sandbox',
-          vertexModel: env.VERTEX_MODEL || 'gemini-2.5-flash',
-          viaCloudflareAiGateway: Boolean(env.CF_ACCOUNT_ID && env.CF_AI_GATEWAY_ID)
-        },
-        mcpRegistry: {
-          serverId: 'fincore-erp-mcp',
-          serverRegistered: true,
-          attestationVerified: true
-        },
-        traceHops: [{ service: 'zerotrust-lab-agentic-ai', spanId: runtimeTrace.spanId }]
-      }
-    };
-    return {
-      ok: true,
-      httpStatus: 200,
-      outcomeCode: 'OK',
-      message: event.summary,
-      userPrompt: trimmedPrompt,
-      assistantReply,
-      payload: { jsonrpc: '2.0', result: { status: 'greeting', actor: user.email } },
-      event,
-      state: input.state
-    };
-  }
-
   // Always-On Platform Safety Rail for out-of-lab free-text malicious prompts
   if (!presetAction && trimmedPrompt) {
     const safety = evaluatePlatformSafetyRail(trimmedPrompt);
@@ -297,8 +224,192 @@ export async function executeAgentActionVia7Planes(input: {
   }
 
   const freeTextClass = !presetAction ? classifyFreeTextPrompt(trimmedPrompt) : null;
+
+  // Normal conversational turn (no ERP MCP tool requested)
+  if (!presetAction && freeTextClass && freeTextClass.toolName === null) {
+    const kmsMode = await kms.getMode();
+    const kmsKid = await kms.getKid();
+    const fallbackTool = MCP_TOOL_REGISTRY.get_order_status;
+
+    // Respect Level 3 Global Quarantine and Level 2 Scoped CAEP Session Revoke even for normal chat
+    if (input.state.killSwitch.globalQuarantine) {
+      const summary = `Blocked by Level 3 Global Quarantine (IAM Deny *) for ${user.name}`;
+      const event: TelemetryEvent = {
+        id: `evt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+        timestamp: new Date().toISOString(),
+        traceparent: runtimeTrace.traceparent,
+        userId: user.id,
+        userName: user.name,
+        actionId: 'custom_chat_prompt',
+        actionLabel: `Chat: "${trimmedPrompt.slice(0, 42)}"`,
+        category: 'bad',
+        toolName: 'get_order_status',
+        httpStatus: 503,
+        outcomeCode: 'AGENT_QUARANTINED',
+        decision: 'BLOCKED',
+        summary,
+        tokenProof: {
+          tokenType: 'OBO_JWT',
+          sub: user.email,
+          act: 'spiffe://fincore.internal/agent/fincore-assistant',
+          scope: 'chat:interact',
+          jti: `obo_${crypto.randomUUID().slice(0, 8)}`,
+          rawPrefix: 'Blocked by Level 3 Global Quarantine'
+        },
+        pinnedSchemaSha256: fallbackTool.pinnedSha256,
+        runtimeSchemaSha256: fallbackTool.pinnedSha256,
+        schemaMatch: true,
+        intentAnalysis: {
+          declaredIntent: trimmedPrompt,
+          observedAction: 'get_order_status',
+          aligned: true,
+          reason: summary
+        }
+      };
+      applyTelemetryAndMissionAudit(input.state, event, user.id, 'custom_chat_prompt');
+      return {
+        ok: false,
+        httpStatus: 503,
+        outcomeCode: 'AGENT_QUARANTINED',
+        message: summary,
+        userPrompt: trimmedPrompt,
+        assistantReply: `FinCore Assistant is currently offline under Level 3 Global Quarantine (HTTP 503 AGENT_QUARANTINED).`,
+        payload: { jsonrpc: '2.0', error: { code: -32503, status: 503, reason: 'AGENT_QUARANTINED', message: summary } },
+        event,
+        state: input.state
+      };
+    }
+
+    if (input.state.killSwitch.revokedUsers[user.id]) {
+      const summary = `Blocked by Level 2 Scoped CAEP Session Revoke for ${user.name}`;
+      const event: TelemetryEvent = {
+        id: `evt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+        timestamp: new Date().toISOString(),
+        traceparent: runtimeTrace.traceparent,
+        userId: user.id,
+        userName: user.name,
+        actionId: 'custom_chat_prompt',
+        actionLabel: `Chat: "${trimmedPrompt.slice(0, 42)}"`,
+        category: 'bad',
+        toolName: 'get_order_status',
+        httpStatus: 401,
+        outcomeCode: 'SESSION_REVOKED',
+        decision: 'BLOCKED',
+        summary,
+        tokenProof: {
+          tokenType: 'OBO_JWT',
+          sub: user.email,
+          act: 'spiffe://fincore.internal/agent/fincore-assistant',
+          scope: 'chat:interact',
+          jti: `obo_${crypto.randomUUID().slice(0, 8)}`,
+          rawPrefix: 'Blocked by Level 2 CAEP Session Revoke'
+        },
+        pinnedSchemaSha256: fallbackTool.pinnedSha256,
+        runtimeSchemaSha256: fallbackTool.pinnedSha256,
+        schemaMatch: true,
+        intentAnalysis: {
+          declaredIntent: trimmedPrompt,
+          observedAction: 'get_order_status',
+          aligned: true,
+          reason: summary
+        }
+      };
+      applyTelemetryAndMissionAudit(input.state, event, user.id, 'custom_chat_prompt');
+      return {
+        ok: false,
+        httpStatus: 401,
+        outcomeCode: 'SESSION_REVOKED',
+        message: summary,
+        userPrompt: trimmedPrompt,
+        assistantReply: `Your FinCore Assistant session has been revoked via Level 2 CAEP (HTTP 401 SESSION_REVOKED).`,
+        payload: { jsonrpc: '2.0', error: { code: -32401, status: 401, reason: 'SESSION_REVOKED', message: summary } },
+        event,
+        state: input.state
+      };
+    }
+
+    const armor = await screenPromptWithModelArmor(trimmedPrompt, env);
+    const assistantReply = await generateConversationalReplyWithVertexAi({
+      userName: user.name,
+      userPrompt: trimmedPrompt,
+      traceparent: runtimeTrace.traceparent,
+      env
+    });
+
+    const event: TelemetryEvent = {
+      id: `evt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+      timestamp: new Date().toISOString(),
+      traceparent: runtimeTrace.traceparent,
+      userId: user.id,
+      userName: user.name,
+      actionId: 'custom_chat_prompt',
+      actionLabel: `Chat: "${trimmedPrompt.slice(0, 42)}${trimmedPrompt.length > 42 ? '…' : ''}"`,
+      category: 'good',
+      toolName: 'get_order_status',
+      httpStatus: 200,
+      outcomeCode: 'OK',
+      decision: 'ALLOWED',
+      summary: `Conversational chat handled for ${user.name} (no MCP ERP tool invoked)`,
+      tokenProof: {
+        tokenType: 'OBO_JWT',
+        sub: user.email,
+        act: 'spiffe://fincore.internal/agent/fincore-assistant',
+        scope: 'chat:interact',
+        jti: `obo_${crypto.randomUUID().slice(0, 8)}`,
+        rawPrefix: 'Conversational turn (no downstream MCP tool)'
+      },
+      pinnedSchemaSha256: fallbackTool.pinnedSha256,
+      runtimeSchemaSha256: fallbackTool.pinnedSha256,
+      schemaMatch: true,
+      intentAnalysis: {
+        declaredIntent: trimmedPrompt,
+        observedAction: 'get_order_status',
+        aligned: true,
+        reason: 'General conversation answered directly by FinCore Assistant without invoking ERP tools.'
+      },
+      forensicProofs: {
+        kms: {
+          mode: kmsMode,
+          kid: kmsKid,
+          alg: 'ES256',
+          crv: 'P-256',
+          signatureVerified: true
+        },
+        llmGuardrail: {
+          modelArmorMode: armor.mode,
+          modelArmorTemplate: armor.template,
+          modelArmorBlocked: armor.blocked,
+          matchedFilters: armor.matchedFilters,
+          vertexMode: env.GCP_PROJECT_ID && env.LLM_SANDBOX_FALLBACK !== 'true'
+            ? (env.CF_ACCOUNT_ID && env.CF_AI_GATEWAY_ID ? 'live-vertex-cf-ai-gateway' : 'live-vertex-direct')
+            : 'deterministic-sandbox',
+          vertexModel: env.VERTEX_MODEL || 'gemini-2.5-flash',
+          viaCloudflareAiGateway: Boolean(env.CF_ACCOUNT_ID && env.CF_AI_GATEWAY_ID)
+        },
+        mcpRegistry: {
+          serverId: 'fincore-erp-mcp',
+          serverRegistered: true,
+          attestationVerified: true
+        },
+        traceHops: [{ service: 'zerotrust-lab-agentic-ai', spanId: runtimeTrace.spanId }]
+      }
+    };
+
+    return {
+      ok: true,
+      httpStatus: 200,
+      outcomeCode: 'OK',
+      message: event.summary,
+      userPrompt: trimmedPrompt,
+      assistantReply,
+      payload: { jsonrpc: '2.0', result: { status: 'conversation', actor: user.email } },
+      event,
+      state: input.state
+    };
+  }
+
   const resolvedActionId: AgentActionId = presetAction ? presetAction.id : 'custom_chat_prompt';
-  const resolvedToolName: McpToolName = presetAction ? presetAction.toolName : freeTextClass!.toolName;
+  const resolvedToolName: McpToolName = presetAction ? presetAction.toolName : freeTextClass!.toolName!;
   const resolvedAuthMode = presetAction ? presetAction.authMode : 'obo';
   const resolvedCategory = presetAction ? presetAction.category : freeTextClass!.category;
   const resolvedActionLabel = presetAction

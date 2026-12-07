@@ -325,7 +325,19 @@ describe('Phase 1.5 Real 7-Plane Agentic AI Security Infrastructure', () => {
         body: JSON.stringify({ session_id: 'chat-sess', userId: 'sarah.chen', prompt })
       });
 
-    // 1. Legitimate natural-language ask-response
+    // 1. Normal conversation does NOT invoke get_order_status
+    const chatRes = await postPrompt('how are you today?');
+    assert.equal(chatRes.status, 200);
+    const chatBody = (await chatRes.json()) as InvokeActionResponse;
+    assert.equal((chatBody.payload as { result?: { status?: string } }).result?.status, 'conversation');
+    assert.doesNotMatch(chatBody.assistantReply || '', /ORD-4102 is currently/);
+
+    const negOrderRes = await postPrompt('i didnt ask you execute the order');
+    assert.equal(negOrderRes.status, 200);
+    const negOrderBody = (await negOrderRes.json()) as InvokeActionResponse;
+    assert.equal((negOrderBody.payload as { result?: { status?: string } }).result?.status, 'conversation');
+
+    // 2. Legitimate natural-language ERP ask-response
     const orderRes = await postPrompt('What is the status of Order #4102?');
     assert.equal(orderRes.status, 200);
     const orderBody = (await orderRes.json()) as InvokeActionResponse;

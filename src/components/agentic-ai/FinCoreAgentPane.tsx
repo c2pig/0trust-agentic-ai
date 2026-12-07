@@ -76,7 +76,7 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
 
   return (
     <section className="agentic-pane" aria-label="FinCore Personal AI Agent Chat Window">
-      <header className="agentic-pane-header">
+      <header className="agentic-pane-header is-ops-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
           <Bot size={16} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
           <div style={{ minWidth: 0 }}>
@@ -145,10 +145,12 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
             }
 
             const resp = msg.response;
-            const isGreeting =
-              Boolean(resp?.payload) &&
-              typeof (resp?.payload as { result?: { status?: string } }).result?.status === 'string' &&
-              (resp?.payload as { result?: { status?: string } }).result?.status === 'greeting';
+            const resultStatus =
+              resp?.payload &&
+              typeof (resp.payload as { result?: { status?: string } }).result?.status === 'string'
+                ? (resp.payload as { result?: { status?: string } }).result?.status
+                : '';
+            const isGreeting = resultStatus === 'greeting' || resultStatus === 'conversation';
             const isBlocked = resp ? resp.httpStatus !== 200 : false;
             const hasRiskWarning = Boolean(resp?.event.riskWarning);
             const traceOpen = Boolean(expandedTraceIds[msg.id]);
