@@ -1,0 +1,45 @@
+{
+  "id": "agentic-ai",
+  "title": "Agentic AI & MCP Security Gateway",
+  "domainLabel": "Agentic AI & MCP Security",
+  "description": "Defend enterprise AI agents with OBO delegation, indirect prompt injection & tool schema pinning guardrails, a 3-Level surgical Kill Switch, and live gateway forensics.",
+  "repo": "c2pig/0trust-flagship-agentic-ai",
+  "routePath": "/agentic-ai",
+  "apiPrefix": "/api/agentic-ai",
+  "standaloneUrl": "https://new-lab.0trust.dev/agentic-ai",
+  "localDevPort": 5185,
+  "archetype": "B+C",
+  "seats": [
+    {
+      "id": "fincore-agent",
+      "persona": "Sarah Chen / Devon Park",
+      "roleLabel": "Op/Eng · FinCore Personal AI Agent",
+      "appLabel": "FinCore Agent Task Screen"
+    },
+    {
+      "id": "ai-secops",
+      "persona": "Alex Rivera",
+      "roleLabel": "AI Security Consultant (You)",
+      "appLabel": "MCP Security Gateway & AI SecOps Console"
+    }
+  ],
+  "apiEndpoints": [
+    "/api/agentic-ai/state",
+    "/api/agentic-ai/invoke",
+    "/api/agentic-ai/policy",
+    "/api/agentic-ai/kill-switch",
+    "/api/agentic-ai/reset"
+  ],
+  "kvPrefixes": [
+    "flagship1:agentic:"
+  ],
+  "infraDependencies": [
+    "managed-infrastructure/modules/cloudflare-pages-lab",
+    "managed-infrastructure/modules/cloud-run-lab",
+    "0trust-lab-router (new-lab.0trust.dev/*)"
+  ],
+  "diagrams": {
+    "localArchitectureMd": "docs/ARCHITECTURE.md",
+    "zoominSvg": "docs/diagrams/agentic_ai_architecture.svg"
+  }
+}
