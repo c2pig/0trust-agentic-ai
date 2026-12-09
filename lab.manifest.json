@@ -6,7 +6,7 @@
   "repo": "c2pig/0trust-agentic-ai-security",
   "routePath": "/agentic-ai",
   "apiPrefix": "/api/agentic-ai",
-  "standaloneUrl": "https://new-lab.0trust.dev/agentic-ai",
+  "standaloneUrl": "https://lab.0trust.dev/agentic-ai",
   "localDevPort": 5185,
   "archetype": "B+C",
   "seats": [
@@ -36,7 +36,7 @@
   "infraDependencies": [
     "managed-infrastructure/modules/cloudflare-pages-lab",
     "managed-infrastructure/modules/cloud-run-lab",
-    "0trust-lab-router (new-lab.0trust.dev/*)"
+    "0trust-lab-router (lab.0trust.dev/*)"
   ],
   "diagrams": {
     "localArchitectureMd": "docs/ARCHITECTURE.md",

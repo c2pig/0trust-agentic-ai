@@ -1,6 +1,6 @@
 # Agentic AI & MCP Security Gateway (`0trust-agentic-ai-security`)
 
-Interactive Zero Trust workbench for **Agentic AI & Model Context Protocol (MCP) Security**, deployed at `https://new-lab.0trust.dev/agentic-ai`.
+Interactive Zero Trust workbench for **Agentic AI & Model Context Protocol (MCP) Security**, deployed at `https://lab.0trust.dev/agentic-ai`.
 
 ## Architecture
 - **Left Pane (FinCore Personal AI Agent · Op/Eng):** Multi-user persona switcher (`Sarah Chen` / `Devon Park`) emitting both legitimate OBO operations and real-world agentic attacks (static PATs, indirect prompt injection, mutated MCP tool schema rug-pulls, CVE export abuse, and canary/recursive loops).

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 720" font-family="Inter, system-ui, -apple-system, sans-serif">
   <rect width="1180" height="720" fill="#f8fafc" />
   <text x="36" y="40" fill="#0f172a" font-size="20" font-weight="700">Agentic AI &amp; MCP Security Gateway — Real 7-Plane Architecture (Phase 1.5 · &lt; $10/mo)</text>
-  <text x="36" y="62" fill="#64748b" font-size="12.5">Route: new-lab.0trust.dev/agentic-ai · Repo: c2pig/0trust-agentic-ai-security · 3-Service Cloud Run IAM Isolation (min_instance_count = 0)</text>
+  <text x="36" y="62" fill="#64748b" font-size="12.5">Route: lab.0trust.dev/agentic-ai · Repo: c2pig/0trust-agentic-ai-security · 3-Service Cloud Run IAM Isolation (min_instance_count = 0)</text>
 
   <!-- Plane 1: Edge Front Door -->
   <rect x="36" y="82" width="1108" height="58" rx="8" fill="#0f172a" />
