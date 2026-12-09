@@ -13,9 +13,12 @@ test('agentic-ai lab loads behind Access, shows the lease screen, and the API an
   await page.goto('/agentic-ai');
   // The lab shell shows the lease screen (Turnstile-protected) before the panes, which an automated client cannot pass.
   const title = 'Agentic AI & MCP Security Gateway';
-  await expect(
-    page.getByText(title).first(),
-    `lease screen title missing; page text: ${(await page.locator('body').innerText().catch(() => '')).slice(0, 300)}`
-  ).toBeVisible({ timeout: 30_000 });
+  try {
+    await expect(page.getByText(title).first()).toBeVisible({ timeout: 30_000 });
+  } catch (err) {
+    // Report what the page actually showed after waiting, not a snapshot taken before it rendered.
+    const text = (await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400);
+    throw new Error(`lease screen title missing; page text after wait: "${text}"; url: ${page.url()}; page errors: ${errors.join(' | ')}`, { cause: err });
+  }
   expect(errors).toEqual([]);
 });
