@@ -1,6 +1,6 @@
 # Agentic AI & MCP Security Gateway (`0trust-agentic-ai-security`)
 
-> **Public Route:** `https://new-lab.0trust.dev/agentic-ai`  
+> **Public Route:** `https://lab.0trust.dev/agentic-ai`  
 > **API Prefix:** `/api/agentic-ai/*` · **KV Prefix:** `lab:agentic:` (1h TTL)  
 > **Terraform State:** `gs://0trust-dev-tfstate` (`prefix = "labs/agentic-ai"`)  
 > **Architecture Phase:** Phase 1.5 Real 7-Plane Infrastructure (`< $10/mo`, `min_instance_count = 0`)
@@ -16,7 +16,7 @@
 ### Real 7-Plane Cloud Architecture (`< $10/mo`)
 
 1. **Plane 1 · Edge Zero Trust Front Door (`0trust-lab-router` + Cloudflare Access):**
-   - `new-lab.0trust.dev/agentic-ai` and `new-lab.0trust.dev/api/agentic-ai/*` are protected by Cloudflare Access (`Okta temp-security-pass`, 12h session).
+   - `lab.0trust.dev/agentic-ai` and `lab.0trust.dev/api/agentic-ai/*` are protected by Cloudflare Access (`Okta temp-security-pass`, 12h session).
    - `0trust-lab-router` verifies the Access JWT, injects `X-Verified-User-Name` / `X-Verified-User-Email`, enforces `X-Lab-Router-Secret`, propagates W3C `traceparent`, and routes API calls to `zerotrust-lab-agentic-ai` (with `functions/api/agentic-ai/[[route]].ts` retained strictly as a Workers-safe fallback when `CLOUD_RUN_ORIGIN_AGENTIC_AI` is unset).
 2. **Plane 2 · Cryptographic Identity & GCP Cloud KMS (`services/shared/kmsCrypto.ts`):**
    - Asymmetric **ECDSA P-256** (`EC_SIGN_P256_SHA256`) key (`kr-agentic-ai/key-obo-caep-es256`) provisioned in `infra/terraform/main.tf` with a live JWKS endpoint (`/.well-known/jwks.json`).
