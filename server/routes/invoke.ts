@@ -1,4 +1,5 @@
 import { parseHardenedJsonRequest, parseOrCreateTraceparent } from '@c2pig/lab-runtime';
+import { buildDecisionEvent, emitDecisionEvent } from '../../services/telemetry/decisionEvent.ts';
 import {
   AGENT_ACTIONS,
   AGENT_USERS,
@@ -57,6 +58,10 @@ export async function onRequestPost({
   });
   await saveSessionState(env.STATE_KV, result.state);
 
+  emitDecisionEvent(
+    buildDecisionEvent({ type: 'agent.invoke', system: 'agentic-ai', action: 'invoke', sessionId: parsed.sessionId, traceparent: trace.traceparent, httpStatus: result.httpStatus, outcomeCode: String((result as { outcomeCode?: string }).outcomeCode ?? 'OK') }),
+    typeof process !== 'undefined' ? process.env : {}
+  );
   return Response.json(result, {
     status: result.httpStatus,
     headers: {

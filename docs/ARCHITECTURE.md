@@ -50,3 +50,7 @@ Every mission requires **both** a security block assertion AND a business contin
 - **M2 (Prompt Injection & Tool Schema Pinning):** Poisoned Ticket `#402` (`403 PROMPT_INJECTION_BLOCKED`) or Mutated `draft_reply` (`403 TOOL_SCHEMA_DRIFT`) blocked AND Clean Ticket `#301` allowed (`200 OK`).
 - **M3 (Surgical Blast Radius):** Sarah Chen's `export_customers` blocked via L1 (`503 TOOL_FROZEN`) or L2 CAEP (`401 SESSION_REVOKED`) AND Devon Park's OBO order lookup continues (`200 OK`, zero L3 blast-radius violation).
 - **M4 (Systemic Emergency & Loop Breaker):** `autoLoopBreaker` (`429 LOOP_BREAKER_TRIGGERED`) + L3 Global Quarantine (`503 AGENT_QUARANTINED`) halts the `CUST-CANARY-999` + 14-hop recursive loop.
+
+## Decision events (telemetry)
+
+On Cloud Run the main decision route writes one `afi.event/v1` JSON line to stdout per decision (`services/telemetry/decisionEvent.ts`) with ids, reason code, decision and HTTP status only. The platform log sink routes these to the BigQuery `telemetry` dataset and Grafana reads the same body. It is operational telemetry, not audit evidence.
