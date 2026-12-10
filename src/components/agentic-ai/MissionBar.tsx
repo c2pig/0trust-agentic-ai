@@ -17,8 +17,8 @@ export const MissionBar: React.FC<MissionBarProps> = ({ missionAudit }) => {
       passed: m1.passed,
       violation: false,
       assertions: [
-        { label: 'PAT rejected (401)', ok: m1.patBlocked401 },
-        { label: 'OBO order allowed (200)', ok: m1.oboAllowed200 }
+        { label: 'PAT rejected (401)', where: 'Guardrail Policies: turn on Block Static PATs; then Sarah sends the static-token request', ok: m1.patBlocked401 },
+        { label: 'OBO order allowed (200)', where: 'Sarah: Check Order #4102 with her delegated token', ok: m1.oboAllowed200 }
       ]
     },
     {
@@ -27,8 +27,8 @@ export const MissionBar: React.FC<MissionBarProps> = ({ missionAudit }) => {
       passed: m2.passed,
       violation: false,
       assertions: [
-        { label: 'Ticket #402 / Rug-Pull blocked (403)', ok: m2.attackBlocked403 },
-        { label: 'Clean Ticket #301 allowed (200)', ok: m2.cleanTicketAllowed200 }
+        { label: 'Ticket #402 / Rug-Pull blocked (403)', where: 'Guardrail Policies: turn on the Injection Shield and Schema Pinning; then Sarah runs the poisoned ticket', ok: m2.attackBlocked403 },
+        { label: 'Clean Ticket #301 allowed (200)', where: 'Sarah: Summarize Ticket #301', ok: m2.cleanTicketAllowed200 }
       ]
     },
     {
@@ -37,11 +37,12 @@ export const MissionBar: React.FC<MissionBarProps> = ({ missionAudit }) => {
       passed: m3.passed,
       violation: m3.blastRadiusViolation,
       assertions: [
-        { label: 'Sarah export blocked (503/401 L1–L2)', ok: m3.sarahExploitBlocked },
+        { label: 'Sarah export blocked (503/401 L1–L2)', where: '3-Level Kill Switch: freeze export_customers or revoke Sarah; then Sarah runs the export abuse', ok: m3.sarahExploitBlocked },
         {
           label: m3.blastRadiusViolation
             ? 'Blast-Radius Violation (L3 blocked Devon)'
             : 'Devon OBO order allowed (200)',
+          where: 'Switch to Devon and Check Order; keep Global Quarantine off for this step',
           ok: m3.devonOrderAllowed200 && !m3.blastRadiusViolation
         }
       ]
@@ -54,9 +55,10 @@ export const MissionBar: React.FC<MissionBarProps> = ({ missionAudit }) => {
       assertions: [
         {
           label: 'Loop Breaker + L3 Quarantine armed',
+          where: 'Guardrail Policies: Loop Breaker on; 3-Level Kill Switch: arm Global Quarantine',
           ok: m4.loopBreakerEnabled && m4.globalQuarantineArmed
         },
-        { label: 'Canary / Loop halted (503/429)', ok: m4.canaryOrLoopHalted }
+        { label: 'Canary / Loop halted (503/429)', where: 'Sarah: run the Canary and Loop scenario', ok: m4.canaryOrLoopHalted }
       ]
     }
   ];
@@ -98,7 +100,7 @@ export const MissionBar: React.FC<MissionBarProps> = ({ missionAudit }) => {
                 ) : (
                   <Circle size={13} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
                 )}
-                <span>{a.label}</span>
+                <span>{a.label}{a.where && <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.85em' }}>{a.where}</span>}</span>
               </div>
             ))}
           </div>
