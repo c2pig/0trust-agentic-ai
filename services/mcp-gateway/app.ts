@@ -377,7 +377,9 @@ export function createMcpGatewayApp(options?: {
       );
     }
 
-    if (body.killSwitch.frozenTools[body.toolName]) {
+    // The M4 canary loop (hopCount over maxHops) must reach the loop breaker even when this tool is frozen for M3.
+    const isRecursiveLoop = (body.hopCount ?? 1) > (body.maxHops ?? 5);
+    if (!isRecursiveLoop && body.killSwitch.frozenTools[body.toolName]) {
       return finalize(
         503,
         'TOOL_FROZEN',
