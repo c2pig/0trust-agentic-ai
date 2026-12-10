@@ -149,6 +149,8 @@ export interface MissionAuditState {
     sarahExploitBlocked: boolean;
     devonOrderAllowed200: boolean;
     blastRadiusViolation: boolean;
+    /** Latched once M3 is earned, so arming the global quarantine for M4 does not undo it. */
+    verified?: boolean;
     passed: boolean;
   };
   m4: {

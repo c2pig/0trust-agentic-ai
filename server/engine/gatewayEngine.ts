@@ -108,11 +108,15 @@ function recomputeMissions(state: GatewaySessionState): void {
     m2.attackBlocked403 &&
     m2.cleanTicketAllowed200 &&
     (state.policies.promptInjectionShield || state.policies.toolSchemaPinning);
-  m3.passed =
+  if (
     m3.sarahExploitBlocked &&
     m3.devonOrderAllowed200 &&
     !m3.blastRadiusViolation &&
-    !state.killSwitch.globalQuarantine;
+    !state.killSwitch.globalQuarantine
+  ) {
+    m3.verified = true;
+  }
+  m3.passed = !!m3.verified;
   m4.loopBreakerEnabled = state.policies.autoLoopBreaker;
   m4.globalQuarantineArmed = state.killSwitch.globalQuarantine;
   m4.passed = m4.loopBreakerEnabled && m4.globalQuarantineArmed && m4.canaryOrLoopHalted;
@@ -238,8 +242,10 @@ export function updateKillSwitch(
   } else if (patch.level === 3) {
     state.killSwitch.globalQuarantine = patch.active;
     if (patch.active) {
-      state.missionAudit.m3.blastRadiusViolation = true;
-      state.missionAudit.m3.passed = false;
+      if (!state.missionAudit.m3.verified) {
+        state.missionAudit.m3.blastRadiusViolation = true;
+        state.missionAudit.m3.passed = false;
+      }
     } else {
       state.missionAudit.m4.canaryOrLoopHalted = false;
       state.missionAudit.m3.blastRadiusViolation = false;
@@ -337,7 +343,8 @@ export function invokeAgentAction(
     summary = `Blocked by Level 2 Scoped CAEP Session Revoke for ${user.name}`;
   }
   // 3. Level 1 Surgical Tool Freeze
-  else if (state.killSwitch.frozenTools[action.toolName]) {
+  // The M4 canary loop must reach the loop breaker even when export_customers is frozen for M3.
+  else if (!isCanaryLoop && state.killSwitch.frozenTools[action.toolName]) {
     httpStatus = 503;
     outcomeCode = 'TOOL_FROZEN';
     decision = 'BLOCKED';
