@@ -14,11 +14,23 @@ const app = createMcpGatewayApp({
   }
 });
 
+const MAX_BODY_BYTES = 64 * 1024;
+
 const server = createServer(async (req, res) => {
   try {
     const chunks: Buffer[] = [];
+    let totalBytes = 0;
     for await (const chunk of req) {
-      chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+      const buf = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
+      totalBytes += buf.length;
+      if (totalBytes > MAX_BODY_BYTES) {
+        res.statusCode = 413;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ error: 'PAYLOAD_TOO_LARGE' }));
+        req.destroy();
+        return;
+      }
+      chunks.push(buf);
     }
     const headers = new Headers();
     for (const [k, v] of Object.entries(req.headers)) {

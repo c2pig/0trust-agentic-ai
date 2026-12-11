@@ -167,6 +167,8 @@ export function createMcpGatewayApp(options?: {
       return Response.json({ entries }, { status: 200, headers: { traceparent: trace.traceparent } });
     }
 
+    // Control routes are callable by the agent-runtime SA only (Cloud Run IAM-locked);
+    // the lab models an untrusted agent on /mcp, not on operator actions.
     if (request.method === 'POST' && url.pathname === '/control/caep/revoke') {
       const body = (await request.json()) as {
         sessionId: string;
@@ -217,7 +219,7 @@ export function createMcpGatewayApp(options?: {
     const isStaticPat = bearerToken.startsWith('pat_');
     const tokenType: 'OBO_JWT' | 'STATIC_PAT' = isStaticPat ? 'STATIC_PAT' : 'OBO_JWT';
 
-    const attestation = await registry.getToolAttestation('fincore-erp-mcp', body.toolName);
+    const attestation = await registry.getToolAttestation(serverId, body.toolName);
     let pinnedSha256 = attestation?.pinnedSha256 || toolMeta.pinnedSha256;
     let runtimeSha256 = pinnedSha256;
     let schemaMatch = true;

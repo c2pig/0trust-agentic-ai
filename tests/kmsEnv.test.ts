@@ -3,6 +3,7 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import { describe, it } from 'node:test';
 import { MemoryKvAdapter } from '@c2pig/lab-runtime';
 import { createCloudRunApp } from '../server/app.ts';
+import { KmsCryptoService } from '../services/shared/kmsCrypto.ts';
 
 const KEY = 'projects/p/locations/l/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1';
 
@@ -39,6 +40,37 @@ describe('Cloud KMS configuration', () => {
     } finally {
       globalThis.fetch = realFetch;
       delete process.env.GCP_KMS_KEY_VERSION;
+    }
+  });
+
+  it('throws on KMS 500 when KMS_FAIL_CLOSED is true and recovers on retry when KMS returns 200', async () => {
+    const { publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const realFetch = globalThis.fetch;
+    let kmsCalls = 0;
+    globalThis.fetch = (async (input: string | URL | Request) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes('metadata.google.internal')) {
+        return Response.json({ access_token: 'test-token', expires_in: 3600 });
+      }
+      if (url.endsWith('/publicKey')) {
+        kmsCalls += 1;
+        if (kmsCalls === 1) {
+          return new Response('kms unavailable', { status: 500 });
+        }
+        return Response.json({ pem: publicKey.export({ type: 'spki', format: 'pem' }) });
+      }
+      return new Response('not found', { status: 404 });
+    }) as typeof fetch;
+
+    try {
+      const kms = new KmsCryptoService({
+        GCP_KMS_KEY_VERSION: KEY,
+        KMS_FAIL_CLOSED: 'true'
+      });
+      await assert.rejects(() => kms.getMode(), /KMS_INIT_FAILED:agentic-ai:GCP_KMS_HTTP_500/);
+      assert.equal(await kms.getMode(), 'gcp-cloud-kms');
+    } finally {
+      globalThis.fetch = realFetch;
     }
   });
 });

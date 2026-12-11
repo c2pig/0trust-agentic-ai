@@ -63,6 +63,7 @@ export interface SchemaAttestationClaims {
 export interface KmsSignerEnv extends GcpAuthEnv {
   GCP_KMS_KEY_VERSION?: string;
   KMS_SANDBOX_FALLBACK?: string;
+  KMS_FAIL_CLOSED?: string;
 }
 
 const ISSUER = 'https://kms.agentic-ai.0trust.dev';
@@ -173,7 +174,10 @@ export class KmsCryptoService {
   private async ensureInitialized(): Promise<void> {
     if (this.publicJwk && this.verifyKey) return;
     if (!this.initPromise) {
-      this.initPromise = this.initialize();
+      this.initPromise = this.initialize().catch((err) => {
+        this.initPromise = null;
+        throw err;
+      });
     }
     await this.initPromise;
   }
@@ -182,17 +186,24 @@ export class KmsCryptoService {
     const keyVersion = this.env.GCP_KMS_KEY_VERSION?.trim();
     const forceSandbox = this.env.KMS_SANDBOX_FALLBACK === 'true';
 
+    let kmsError: string | undefined;
     if (keyVersion && !forceSandbox) {
-      const token = await getGcpAccessToken(this.env);
-      if (token) {
-        try {
+      try {
+        const token = await getGcpAccessToken(this.env);
+        if (!token) {
+          kmsError = 'GCP_KMS_NO_TOKEN';
+        } else {
           const res = await fetch(`https://cloudkms.googleapis.com/v1/${keyVersion}/publicKey`, {
             headers: { Authorization: `Bearer ${token}` },
             signal: AbortSignal.timeout(4000)
           });
-          if (res.ok) {
+          if (!res.ok) {
+            kmsError = `GCP_KMS_HTTP_${res.status}`;
+          } else {
             const body = (await res.json()) as { pem?: string; name?: string };
-            if (body.pem) {
+            if (!body.pem) {
+              kmsError = 'GCP_KMS_EMPTY_PUBLIC_KEY';
+            } else {
               const spki = pemToSpkiBytes(body.pem);
               const imported = await crypto.subtle.importKey(
                 'spki',
@@ -218,9 +229,12 @@ export class KmsCryptoService {
               return;
             }
           }
-        } catch {
-          // Fall through cleanly to ephemeral P-256 WebCrypto signer
         }
+      } catch (err) {
+        kmsError = err instanceof Error ? err.message : 'GCP_KMS_FETCH_ERROR';
+      }
+      if (this.env.KMS_FAIL_CLOSED === 'true') {
+        throw new Error(`KMS_INIT_FAILED:agentic-ai:${kmsError ?? 'unknown'}`);
       }
     }
 

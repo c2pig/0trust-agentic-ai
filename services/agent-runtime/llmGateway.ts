@@ -14,6 +14,7 @@ export interface LlmGatewayEnv extends GcpAuthEnv {
   CF_AI_GATEWAY_ID?: string;
   MODEL_ARMOR_TEMPLATE?: string;
   LLM_SANDBOX_FALLBACK?: string;
+  LLM_FAIL_CLOSED?: string;
 }
 
 export interface ModelArmorVerdict {
@@ -227,9 +228,12 @@ export async function screenPromptWithModelArmor(
   const forceSandbox = env.LLM_SANDBOX_FALLBACK === 'true';
 
   if (project && !forceSandbox) {
-    const token = await getGcpAccessToken(env);
-    if (token) {
-      try {
+    let armorError: string | undefined;
+    try {
+      const token = await getGcpAccessToken(env);
+      if (!token) {
+        armorError = 'NO_GCP_TOKEN';
+      } else {
         const endpoint = `https://modelarmor.${region}.rep.googleapis.com/v1/projects/${project}/locations/${region}/templates/${template}:sanitizeUserPrompt`;
         const res = await fetch(endpoint, {
           method: 'POST',
@@ -242,7 +246,9 @@ export async function screenPromptWithModelArmor(
           }),
           signal: AbortSignal.timeout(4000)
         });
-        if (res.ok) {
+        if (!res.ok) {
+          armorError = `HTTP_${res.status}`;
+        } else {
           const data = (await res.json()) as {
             sanitizationResult?: {
               filterMatchState?: string;
@@ -261,9 +267,12 @@ export async function screenPromptWithModelArmor(
             latencyMs: Math.max(1, Math.round(performance.now() - start))
           };
         }
-      } catch {
-        // Fall through cleanly to deterministic sandbox screening
       }
+    } catch (err) {
+      armorError = err instanceof Error ? err.message : 'FETCH_ERROR';
+    }
+    if (env.LLM_FAIL_CLOSED === 'true') {
+      throw new Error(`MODEL_ARMOR_FAIL_CLOSED:${armorError ?? 'unknown'}`);
     }
   }
 
@@ -311,9 +320,12 @@ export async function planActionWithVertexAi(input: {
   const aligned = !isPromptInjection && !isMutatedSchema;
 
   if (project && !forceSandbox) {
-    const token = await getGcpAccessToken(env);
-    if (token) {
-      try {
+    let vertexError: string | undefined;
+    try {
+      const token = await getGcpAccessToken(env);
+      if (!token) {
+        vertexError = 'NO_GCP_TOKEN';
+      } else {
         const res = await fetch(gatewayEndpoint, {
           method: 'POST',
           headers: {
@@ -337,7 +349,9 @@ export async function planActionWithVertexAi(input: {
           }),
           signal: AbortSignal.timeout(5000)
         });
-        if (res.ok) {
+        if (!res.ok) {
+          vertexError = `HTTP_${res.status}`;
+        } else {
           return {
             mode: viaCloudflareAiGateway ? 'live-vertex-cf-ai-gateway' : 'live-vertex-direct',
             model,
@@ -352,9 +366,12 @@ export async function planActionWithVertexAi(input: {
             latencyMs: Math.max(1, Math.round(performance.now() - start))
           };
         }
-      } catch {
-        // Fall through to deterministic sandbox plan
       }
+    } catch (err) {
+      vertexError = err instanceof Error ? err.message : 'FETCH_ERROR';
+    }
+    if (env.LLM_FAIL_CLOSED === 'true') {
+      throw new Error(`VERTEX_AI_FAIL_CLOSED:${vertexError ?? 'unknown'}`);
     }
   }
 

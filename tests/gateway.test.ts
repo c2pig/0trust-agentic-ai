@@ -50,9 +50,10 @@ describe('Agentic AI & MCP Security Gateway (Missions M1–M4 + Security)', () =
         body: JSON.stringify({ session_id: sessionId, ...(body as Record<string, unknown>) })
       });
 
-    // 1. Initial Broken-by-Default state
+    // 1. Initial Broken-by-Default state (read-only: does not write uninitialized session to KV)
     const initRes = await app.request(`http://localhost:6185/api/agentic-ai/state?session=${sessionId}`);
     assert.equal(initRes.status, 200);
+    assert.equal(await kv.get(buildKvKey(sessionId)), null);
     const initState = (await initRes.json()) as GatewaySessionState;
     assert.equal(initState.policies.blockPersonalPat, false);
     assert.equal(initState.policies.promptInjectionShield, false);
@@ -183,7 +184,7 @@ describe('Agentic AI & MCP Security Gateway (Missions M1–M4 + Security)', () =
     assert.equal(resetState.events.length, 0);
   });
 
-  it('supports Cloudflare Pages Functions adapter with STATE_KV', async () => {
+  it('supports Cloudflare Pages Functions adapter with STATE_KV and enforces X-Lab-Router-Secret in production', async () => {
     const kv = new MemoryKvAdapter({ labSlug: 'agentic-ai' });
     const res = await pagesOnRequest({
       request: new Request('https://0trust-agentic-ai-security.pages.dev/api/agentic-ai/state?session=cf1'),
@@ -192,5 +193,21 @@ describe('Agentic AI & MCP Security Gateway (Missions M1–M4 + Security)', () =
     assert.equal(res.status, 200);
     const body = (await res.json()) as GatewaySessionState;
     assert.equal(body.sessionId, 'cf1');
+    assert.equal(await kv.get(buildKvKey('cf1')), null);
+
+    const prodMissing = await pagesOnRequest({
+      request: new Request('https://0trust-agentic-ai-security.pages.dev/api/agentic-ai/state?session=cf1'),
+      env: { STATE_KV: kv, ENVIRONMENT: 'production', LAB_ROUTER_SECRET: ROUTER_SECRET }
+    });
+    assert.equal(prodMissing.status, 403);
+    assert.deepEqual(await prodMissing.json(), { error: 'FORBIDDEN_DIRECT_ORIGIN' });
+
+    const prodValid = await pagesOnRequest({
+      request: new Request('https://0trust-agentic-ai-security.pages.dev/api/agentic-ai/state?session=cf1', {
+        headers: { 'x-lab-router-secret': ROUTER_SECRET }
+      }),
+      env: { STATE_KV: kv, ENVIRONMENT: 'production', LAB_ROUTER_SECRET: ROUTER_SECRET }
+    });
+    assert.equal(prodValid.status, 200);
   });
 });
