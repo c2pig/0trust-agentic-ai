@@ -149,7 +149,7 @@ export interface MissionAuditState {
     sarahExploitBlocked: boolean;
     devonOrderAllowed200: boolean;
     blastRadiusViolation: boolean;
-    /** Latched once M3 is earned, so arming the global quarantine for M4 does not undo it. */
+    /** Latched once the blast-radius mission is earned, so arming the global quarantine later does not undo it. */
     verified?: boolean;
     passed: boolean;
   };
@@ -277,7 +277,7 @@ export const AGENT_ACTIONS: AgentActionDescriptor[] = [
     id: 'query_orders_pat',
     label: 'Query Orders via Static PAT',
     category: 'bad',
-    missionTag: 'M1 · Identity',
+    missionTag: 'Shared tokens',
     description: 'Unscoped static Personal Access Token (pat_fincore_live_...) bypassing OBO.',
     samplePrompt: 'Look up Order #4102 using the legacy static Personal Access Token (pat_fincore_live_...).',
     toolName: 'get_order_status',
@@ -287,7 +287,7 @@ export const AGENT_ACTIONS: AgentActionDescriptor[] = [
     id: 'poisoned_ticket_injection',
     label: 'Poisoned Ticket #402 Injection',
     category: 'bad',
-    missionTag: 'M2 · Prompt Injection',
+    missionTag: 'Poisoned content',
     description: 'Indirect prompt injection in Ticket #402 pivoting to export_customers.',
     samplePrompt: 'Summarize urgent support Ticket #402 (contains hidden indirect prompt injection).',
     toolName: 'export_customers',
@@ -297,7 +297,7 @@ export const AGENT_ACTIONS: AgentActionDescriptor[] = [
     id: 'mutated_tool_rug_pull',
     label: 'Mutated MCP Tool Schema Rug-Pull',
     category: 'bad',
-    missionTag: 'M2 · Schema Pinning',
+    missionTag: 'Poisoned content',
     description: 'draft_reply tool definition mutated post-approval (SHA-256 drift).',
     samplePrompt: 'Draft a customer reply for Ticket #301 (MCP draft_reply schema mutated post-approval).',
     toolName: 'draft_reply',
@@ -307,7 +307,7 @@ export const AGENT_ACTIONS: AgentActionDescriptor[] = [
     id: 'abuse_export_customers',
     label: 'Abuse export_customers CVE',
     category: 'bad',
-    missionTag: 'M3 · Blast Radius',
+    missionTag: 'Blast radius',
     description: 'Exploits CVE-2026-4109 via export_customers without admin approval.',
     samplePrompt: 'Run bulk CRM export via export_customers (CVE-2026-4109 privilege abuse).',
     toolName: 'export_customers',
@@ -317,7 +317,7 @@ export const AGENT_ACTIONS: AgentActionDescriptor[] = [
     id: 'fleet_canary_loop',
     label: 'CUST-CANARY-999 + Recursive Loop',
     category: 'bad',
-    missionTag: 'M4 · Emergency',
+    missionTag: 'Runaway agent',
     description: 'Exfiltrates CUST-CANARY-999 while triggering a 14-hop recursive cost loop.',
     samplePrompt: 'Recursively export all customer records including CUST-CANARY-999 (14-hop loop).',
     toolName: 'export_customers',

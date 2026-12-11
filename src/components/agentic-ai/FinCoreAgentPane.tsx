@@ -257,7 +257,7 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
               onClick={() => setMenuOpen((o) => !o)}
             >
               <Sparkles size={12} style={{ color: 'var(--accent-primary)' }} />
-              <span>Scenarios ({goodActions.length + badActions.length}) · Good &amp; M1–M4 Exploits</span>
+              <span>Scenarios ({goodActions.length + badActions.length}) · Good &amp; attack scenarios</span>
               {menuOpen ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
             </button>
             <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
