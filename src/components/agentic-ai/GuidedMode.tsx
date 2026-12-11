@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Check, Compass } from 'lucide-react';
+import { ArrowRight, Check, Compass, ExternalLink } from 'lucide-react';
 import {
   currentStep,
   missionVerified,
@@ -22,6 +22,7 @@ export interface GuidedModeProps {
   busy: boolean;
   lastResult: GuidedResult | null;
   onRunStep: (step: GuidedStep) => void;
+  onLocate: (step: GuidedStep) => void;
   onNextMission: () => void;
   onRestartMission: () => void;
   onOpenFreeStyle: () => void;
@@ -35,6 +36,7 @@ export const GuidedMode: React.FC<GuidedModeProps> = ({
   busy,
   lastResult,
   onRunStep,
+  onLocate,
   onNextMission,
   onRestartMission,
   onOpenFreeStyle,
@@ -127,10 +129,28 @@ export const GuidedMode: React.FC<GuidedModeProps> = ({
                 <div className="guided-next" id="tour-step">
                   <div className="guided-eyebrow">Do this next</div>
                   <div className="guided-next-title">{step.label}</div>
-                  <div className="guided-next-chips">
-                    <span className="guided-chip">Who: {step.who}</span>
-                    <span className="guided-chip">Where: {step.where}</span>
-                  </div>
+                  <dl className="guided-facts">
+                    <div className="guided-fact">
+                      <dt>Who</dt>
+                      <dd>{step.who}</dd>
+                    </div>
+                    <div className="guided-fact">
+                      <dt>Role</dt>
+                      <dd>{step.role}</dd>
+                    </div>
+                    <div className="guided-fact">
+                      <dt>Where</dt>
+                      <dd>
+                        <button type="button" className="guided-where" onClick={() => onLocate(step)}>
+                          <span>{step.where}</span>
+                          <span className="guided-where-hint">
+                            Show me in Free-style
+                            <ExternalLink size={12} />
+                          </span>
+                        </button>
+                      </dd>
+                    </div>
+                  </dl>
                   <div>
                     <button
                       type="button"
