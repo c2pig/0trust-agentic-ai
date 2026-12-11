@@ -56,7 +56,7 @@ Every mission requires **both** a security block assertion AND a business contin
 
 The page offers two modes from a switch at the top, remembered in the browser:
 
-- **Guided** (default): one mission at a time with a path rail, a single "do this next" button and the gateway's answer shown directly under it. Each button calls the same `/api/agentic-ai/{policy,kill-switch,invoke}` routes as Free-style. Guided progress is held in the page: a step stays done once the state confirms it, and every mission starts with `/api/agentic-ai/reset`, so one mission cannot break another. The task card shows Who, Role and Where on two compact rows, and "Show in Free-style" highlights the matching control.
+- **Guided** (default): one mission at a time with a path rail, a single "do this next" button and the gateway's answer shown directly under it. Each button calls the same `/api/agentic-ai/{policy,kill-switch,invoke}` routes as Free-style. Guided progress is held in the page: a step stays done once the state confirms it, and every mission starts with `/api/agentic-ai/reset`, so one mission cannot break another. The task card shows Who, Role and Where on two compact rows, and "Show in Free-style" highlights the matching control. Completed steps expand to show who did it, where, and the result they returned.
 - **Free-style**: the existing split console, with compact mission cards in place of the four-column strip. The cards latch earned steps in the page, so a later control (for example Global Quarantine) cannot turn an earned mission red.
 
 A `driver.js` orientation tour opens once on a first visit and can be replayed from the Lab Tour button. Server-side mission audit, endpoints and KV keys are unchanged.
