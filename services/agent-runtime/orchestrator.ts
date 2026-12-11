@@ -33,6 +33,7 @@ import {
 export interface AgentRuntimeEnv extends BaseCloudRunEnv, LlmGatewayEnv {
   GCP_KMS_KEY_VERSION?: string;
   KMS_SANDBOX_FALLBACK?: string;
+  KMS_FAIL_CLOSED?: string;
   MCP_GATEWAY_URL?: string;
   MCP_ERP_SERVER_URL?: string;
 }
