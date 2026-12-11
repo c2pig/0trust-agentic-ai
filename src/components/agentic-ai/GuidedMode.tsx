@@ -127,41 +127,41 @@ export const GuidedMode: React.FC<GuidedModeProps> = ({
 
               {step && (
                 <div className="guided-next" id="tour-step">
-                  <div className="guided-eyebrow">Do this next</div>
-                  <div className="guided-next-title">{step.label}</div>
-                  <dl className="guided-facts">
-                    <div className="guided-fact">
-                      <dt>Who</dt>
-                      <dd>{step.who}</dd>
+                  <div className="guided-next-main">
+                    <div className="guided-eyebrow">
+                      Step {doneCount + 1} of {mission.steps.length} · Next action
                     </div>
-                    <div className="guided-fact">
-                      <dt>Role</dt>
-                      <dd>{step.role}</dd>
-                    </div>
-                    <div className="guided-fact">
-                      <dt>Where</dt>
-                      <dd>
-                        <button type="button" className="guided-where" onClick={() => onLocate(step)}>
+                    <div className="guided-next-title">{step.label}</div>
+                    <dl className="guided-facts">
+                      <div className="guided-fact">
+                        <dt>Who</dt>
+                        <dd>{step.who}</dd>
+                      </div>
+                      <div className="guided-fact">
+                        <dt>Role</dt>
+                        <dd>{step.role}</dd>
+                      </div>
+                      <div className="guided-fact guided-fact-where">
+                        <dt>Where</dt>
+                        <dd>
                           <span>{step.where}</span>
-                          <span className="guided-where-hint">
-                            Show me in Free-style
-                            <ExternalLink size={12} />
-                          </span>
-                        </button>
-                      </dd>
-                    </div>
-                  </dl>
-                  <div>
-                    <button
-                      type="button"
-                      className="btn btn-dark guided-run"
-                      disabled={busy}
-                      onClick={() => onRunStep(step)}
-                    >
-                      <span>{busy ? 'Working…' : step.actionLabel}</span>
-                      {!busy && <ArrowRight size={15} />}
-                    </button>
+                          <button type="button" className="guided-where" onClick={() => onLocate(step)}>
+                            Show in Free-style
+                            <ExternalLink size={11} />
+                          </button>
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
+                  <button
+                    type="button"
+                    className="btn btn-dark guided-run"
+                    disabled={busy}
+                    onClick={() => onRunStep(step)}
+                  >
+                    <span>{busy ? 'Working…' : step.actionLabel}</span>
+                    {!busy && <ArrowRight size={14} />}
+                  </button>
                 </div>
               )}
 
