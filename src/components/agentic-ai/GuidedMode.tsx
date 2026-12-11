@@ -1,0 +1,218 @@
+import React from 'react';
+import { ArrowRight, Check, Compass } from 'lucide-react';
+import {
+  currentStep,
+  missionVerified,
+  type GuidedMission,
+  type GuidedStep
+} from '../../guided/guidedMissions.ts';
+
+export interface GuidedResult {
+  stepId: string;
+  missionId: string;
+  code: string;
+  tone: 'ok' | 'block';
+  text: string;
+}
+
+export interface GuidedModeProps {
+  missions: GuidedMission[];
+  missionIndex: number;
+  completed: ReadonlySet<string>;
+  busy: boolean;
+  lastResult: GuidedResult | null;
+  onRunStep: (step: GuidedStep) => void;
+  onNextMission: () => void;
+  onRestartMission: () => void;
+  onOpenFreeStyle: () => void;
+  onReplay: () => void;
+}
+
+export const GuidedMode: React.FC<GuidedModeProps> = ({
+  missions,
+  missionIndex,
+  completed,
+  busy,
+  lastResult,
+  onRunStep,
+  onNextMission,
+  onRestartMission,
+  onOpenFreeStyle,
+  onReplay
+}) => {
+  const total = missions.length;
+  const finished = missionIndex >= total;
+  const mission = finished ? null : missions[missionIndex];
+  const verified = mission ? missionVerified(mission, completed) : false;
+  const step = mission ? currentStep(mission, completed) : null;
+  const doneCount = mission ? mission.steps.filter((s) => completed.has(s.id)).length : 0;
+  const result = mission && lastResult && lastResult.missionId === mission.id ? lastResult : null;
+
+  return (
+    <div className="guided-shell">
+      <div className="guided-progress" aria-hidden="true">
+        {missions.map((m, i) => {
+          const isDone = i < missionIndex || missionVerified(m, completed);
+          const isNow = i === missionIndex && !isDone;
+          return <span key={m.id} className={`guided-progress-seg ${isDone ? 'is-done' : isNow ? 'is-now' : ''}`} />;
+        })}
+      </div>
+
+      <div className="guided-layout">
+        <aside className="guided-rail" id="tour-path" aria-label="Your path">
+          <div className="guided-eyebrow">Your path</div>
+          {missions.map((m, i) => {
+            const isDone = i < missionIndex || missionVerified(m, completed);
+            const isNow = !finished && i === missionIndex && !isDone;
+            return (
+              <div key={m.id} className={`guided-rail-item ${isDone ? 'is-done' : isNow ? 'is-now' : ''}`}>
+                <div className="guided-rail-head">
+                  <span className="guided-rail-num">Mission {i + 1}</span>
+                  <span className="guided-chip">{isDone ? 'Done' : isNow ? 'Now' : 'Next'}</span>
+                </div>
+                <div className="guided-rail-title">{m.title}</div>
+              </div>
+            );
+          })}
+          <div className={`guided-rail-item ${finished ? 'is-now' : ''}`}>
+            <div className="guided-rail-head">
+              <span className="guided-rail-num">End</span>
+              <span className="guided-chip">{finished ? 'Now' : 'Next'}</span>
+            </div>
+            <div className="guided-rail-title">What you proved</div>
+          </div>
+          <p className="guided-rail-note">
+            Each mission starts from a clean state. Earlier missions stay done, and nothing you do later can undo them.
+          </p>
+        </aside>
+
+        <section className="guided-main">
+          {mission && (
+            <>
+              <div className="guided-head">
+                <div className="guided-meta">
+                  <span className="guided-pill">
+                    Mission {missionIndex + 1} of {total}
+                  </span>
+                  <span className="guided-muted">
+                    {verified ? 'All steps done' : `Step ${doneCount + 1} of ${mission.steps.length}`}
+                  </span>
+                </div>
+                <h1 className="guided-title">{mission.title}</h1>
+                <p className="guided-goal">{mission.goal}</p>
+                <div className="guided-terms">
+                  {mission.terms.map((t) => (
+                    <span key={t.term} className="guided-term">
+                      <b>{t.term}</b> {t.meaning}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <ol className="guided-steps">
+                {mission.steps.map((s, i) => {
+                  const done = completed.has(s.id);
+                  const now = !verified && step?.id === s.id;
+                  return (
+                    <li key={s.id} className={`guided-step ${done ? 'is-done' : now ? 'is-now' : ''}`}>
+                      <span className="guided-step-dot">{done ? <Check size={13} /> : i + 1}</span>
+                      <span className="guided-step-label">{s.label}</span>
+                      <span className="guided-step-who">{s.who}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+
+              {step && (
+                <div className="guided-next" id="tour-step">
+                  <div className="guided-eyebrow">Do this next</div>
+                  <div className="guided-next-title">{step.label}</div>
+                  <div className="guided-next-chips">
+                    <span className="guided-chip">Who: {step.who}</span>
+                    <span className="guided-chip">Where: {step.where}</span>
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      className="btn btn-dark guided-run"
+                      disabled={busy}
+                      onClick={() => onRunStep(step)}
+                    >
+                      <span>{busy ? 'Working…' : step.actionLabel}</span>
+                      {!busy && <ArrowRight size={15} />}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {result && (
+                <div className={`guided-result is-${result.tone}`} id="tour-result" aria-live="polite">
+                  <div className="guided-result-head">
+                    <span className="guided-result-code">{result.code}</span>
+                    <span>{result.tone === 'block' ? 'Blocked, as intended' : 'Allowed'}</span>
+                  </div>
+                  <div>{result.text}</div>
+                </div>
+              )}
+
+              {verified && (
+                <div className="guided-verified">
+                  <div>
+                    <div className="guided-verified-title">Mission verified</div>
+                    <div>{mission.lesson}</div>
+                  </div>
+                  <button type="button" className="btn btn-dark guided-run" disabled={busy} onClick={onNextMission}>
+                    <span>
+                      {missionIndex + 1 < total ? `Start mission ${missionIndex + 2} of ${total}` : 'See what you proved'}
+                    </span>
+                    <ArrowRight size={15} />
+                  </button>
+                </div>
+              )}
+
+              <div className="guided-quiet">
+                <span>
+                  <b>Not needed for this mission:</b> {mission.quiet} Switch to Free-style any time to use everything.
+                </span>
+                {!verified && (
+                  <button type="button" className="guided-link" disabled={busy} onClick={onRestartMission}>
+                    Restart this mission
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+
+          {finished && (
+            <div className="guided-head">
+              <div className="guided-eyebrow">Lab complete</div>
+              <h1 className="guided-title">You contained an AI agent in four steps</h1>
+              <p className="guided-goal">
+                You replaced shared tokens, blocked poisoned content, limited the blast radius and stopped a runaway agent.
+              </p>
+              <ul className="guided-proofs">
+                {missions.map((m) => (
+                  <li key={m.id}>
+                    <Check size={14} />
+                    <span>
+                      <b>{m.name}.</b> {m.lesson}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="guided-actions">
+                <button type="button" className="btn btn-dark guided-run" onClick={onOpenFreeStyle}>
+                  <Compass size={15} />
+                  <span>Keep exploring in Free-style</span>
+                </button>
+                <button type="button" className="btn btn-secondary guided-run" onClick={onReplay}>
+                  Replay this lab
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+};

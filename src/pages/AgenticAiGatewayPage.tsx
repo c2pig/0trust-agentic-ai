@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Columns2, Monitor, RotateCcw, Shield } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Columns2, Compass, ListChecks, Monitor, RotateCcw, Shield } from 'lucide-react';
 import {
   RoleSwitcherBar,
   XRayTelemetryDrawer,
@@ -27,10 +27,27 @@ import {
   McpGatewayControlPlane,
   type ControlPlaneTab
 } from '../components/agentic-ai/McpGatewayControlPlane.tsx';
-import { MissionBar } from '../components/agentic-ai/MissionBar.tsx';
+import { buildMissionCards, MissionBar } from '../components/agentic-ai/MissionBar.tsx';
+import { GuidedMode, type GuidedResult } from '../components/agentic-ai/GuidedMode.tsx';
+import {
+  GUIDED_MISSIONS,
+  newlyDone,
+  type GuidedStep
+} from '../guided/guidedMissions.ts';
+import { hasSeenTour, startLabTour, type LabMode } from '../guided/labTour.ts';
 
 type ViewMode = 'split' | 'agent' | 'control-plane';
 type MobileSeatId = 'fincore-agent' | 'ai-secops';
+
+const MODE_KEY = 'agentic-ai.labMode';
+
+function readStoredMode(): LabMode {
+  try {
+    return window.localStorage.getItem(MODE_KEY) === 'free' ? 'free' : 'guided';
+  } catch {
+    return 'guided';
+  }
+}
 
 function createFreshSessionId(): string {
   return `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -94,6 +111,11 @@ export const AgenticAiGatewayPage: React.FC = () => {
   });
   const [spans, setSpans] = useState<ObservabilitySpan[]>([]);
   const [busy, setBusy] = useState(false);
+  const [labMode, setLabMode] = useState<LabMode>(readStoredMode);
+  const [missionIndex, setMissionIndex] = useState(0);
+  const [completedSteps, setCompletedSteps] = useState<ReadonlySet<string>>(() => new Set());
+  const [latchedAssertions, setLatchedAssertions] = useState<ReadonlySet<string>>(() => new Set());
+  const [lastResult, setLastResult] = useState<GuidedResult | null>(null);
 
   const verifiedUser = useVerifiedUser();
   const secConsultantName = verifiedUser.name || 'Alex Rivera';
@@ -160,8 +182,10 @@ export const AgenticAiGatewayPage: React.FC = () => {
     actionId?: AgentActionId;
     prompt?: string;
     displayPrompt: string;
-  }) => {
-    const targetUserId = activeUserId;
+    userId?: AgentUserId;
+  }): Promise<InvokeActionResponse | null> => {
+    const targetUserId = params.userId ?? activeUserId;
+    if (params.userId) setActiveUserId(params.userId);
     const user = AGENT_USERS[targetUserId];
     const nowLabel = new Date().toLocaleTimeString();
     setChatByUser((prev) => ({
@@ -221,7 +245,9 @@ export const AgenticAiGatewayPage: React.FC = () => {
             '00-00000000000000000000000000000000-0000000000000000-01',
           { actionId: params.actionId || 'custom_chat_prompt', outcomeCode: data.outcomeCode }
         );
+        return data;
       }
+      return null;
     } finally {
       setBusy(false);
     }
@@ -242,7 +268,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
     });
   };
 
-  const handleTogglePolicy = async (key: keyof GuardrailPolicies, value: boolean) => {
+  const handleTogglePolicy = async (key: keyof GuardrailPolicies, value: boolean): Promise<boolean> => {
     setBusy(true);
     const start = performance.now();
     try {
@@ -266,6 +292,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
           { [key]: value }
         );
       }
+      return res.ok;
     } finally {
       setBusy(false);
     }
@@ -276,7 +303,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
     toolName?: McpToolName;
     userId?: AgentUserId;
     active: boolean;
-  }) => {
+  }): Promise<boolean> => {
     setBusy(true);
     const start = performance.now();
     try {
@@ -300,12 +327,13 @@ export const AgenticAiGatewayPage: React.FC = () => {
           patch
         );
       }
+      return res.ok;
     } finally {
       setBusy(false);
     }
   };
 
-  const handleReset = async () => {
+  const handleReset = async (): Promise<boolean> => {
     setBusy(true);
     try {
       const res = await fetch('/api/agentic-ai/reset', {
@@ -322,10 +350,105 @@ export const AgenticAiGatewayPage: React.FC = () => {
         setChatByUser({ 'sarah.chen': [], 'devon.park': [] });
         setInspectedEvent(null);
       }
+      return res.ok;
     } finally {
       setBusy(false);
     }
   };
+
+  const runGuidedStep = async (step: GuidedStep) => {
+    const mission = GUIDED_MISSIONS[missionIndex];
+    if (!mission) return;
+    let result: Omit<GuidedResult, 'stepId' | 'missionId'> | null = null;
+    const run = step.run;
+    if (run.type === 'policy') {
+      for (const [key, value] of Object.entries(run.patch)) {
+        await handleTogglePolicy(key as keyof GuardrailPolicies, value as boolean);
+      }
+      result = { code: step.resultCode || 'APPLIED', tone: 'ok', text: step.resultNote || '' };
+    } else if (run.type === 'kill') {
+      await handleToggleKillSwitch({ level: run.level, toolName: run.toolName, userId: run.userId, active: true });
+      result = { code: step.resultCode || 'APPLIED', tone: 'ok', text: step.resultNote || '' };
+    } else {
+      const action = AGENT_ACTIONS.find((a) => a.id === run.actionId);
+      const data = await dispatchChatInvocation({
+        actionId: run.actionId,
+        userId: run.userId,
+        displayPrompt: action?.samplePrompt || action?.label || run.actionId
+      });
+      if (data) {
+        result = {
+          code: `${data.httpStatus} ${data.outcomeCode}`,
+          tone: data.event?.decision === 'BLOCKED' ? 'block' : 'ok',
+          text: data.assistantReply || data.message
+        };
+      }
+    }
+    if (result) setLastResult({ ...result, stepId: step.id, missionId: mission.id });
+  };
+
+  const handleNextMission = async () => {
+    await handleReset();
+    setLastResult(null);
+    setMissionIndex((i) => i + 1);
+  };
+
+  const handleRestartMission = async () => {
+    const mission = GUIDED_MISSIONS[missionIndex];
+    await handleReset();
+    setLastResult(null);
+    if (mission) {
+      setCompletedSteps((prev) => {
+        const next = new Set(prev);
+        mission.steps.forEach((st) => next.delete(st.id));
+        return next;
+      });
+    }
+  };
+
+  const handleReplay = async () => {
+    await handleReset();
+    setLastResult(null);
+    setCompletedSteps(new Set());
+    setMissionIndex(0);
+  };
+
+  const changeMode = (mode: LabMode) => {
+    setLabMode(mode);
+    try {
+      window.localStorage.setItem(MODE_KEY, mode);
+    } catch {
+      // The choice just is not remembered.
+    }
+  };
+
+  // Guided progress latches: a step stays done once the gateway has confirmed it.
+  useEffect(() => {
+    const mission = GUIDED_MISSIONS[missionIndex];
+    if (!mission) return;
+    const add = newlyDone(mission, state, completedSteps);
+    if (add.length > 0) setCompletedSteps((prev) => new Set([...prev, ...add]));
+  }, [state, missionIndex, completedSteps]);
+
+  // Free-style mission cards latch too, so a later step cannot turn an earned mission red.
+  useEffect(() => {
+    const earned = buildMissionCards(state.missionAudit).flatMap((c) => c.assertions.filter((a) => a.ok).map((a) => a.key));
+    if (earned.some((k) => !latchedAssertions.has(k))) {
+      setLatchedAssertions((prev) => new Set([...prev, ...earned]));
+    }
+  }, [state.missionAudit, latchedAssertions]);
+
+  // First visit: open the orientation tour once.
+  const tourLaunchedRef = useRef(false);
+  useEffect(() => {
+    if (hasSeenTour()) return;
+    const timer = window.setTimeout(() => {
+      if (tourLaunchedRef.current) return;
+      tourLaunchedRef.current = true;
+      startLabTour(labMode);
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [labMode]);
 
   const badEventsCount = state.events.filter((e) => e.category === 'bad').length;
   const mobileSeats: RoleSeatItem<MobileSeatId>[] = [
@@ -365,44 +488,93 @@ export const AgenticAiGatewayPage: React.FC = () => {
 
         <div className="agentic-topbar-right">
           <div
-            className="agentic-segmented agentic-desktop-toggle"
+            className="agentic-segmented agentic-mode-segmented"
+            id="tour-mode-switch"
             role="group"
-            aria-label="Workspace layout mode"
+            aria-label="Lab mode"
           >
             <button
               type="button"
-              className={`agentic-segmented-btn ${viewMode === 'split' ? 'is-active' : ''}`}
-              onClick={() => setViewMode('split')}
+              className={`agentic-segmented-btn ${labMode === 'guided' ? 'is-active' : ''}`}
+              onClick={() => changeMode('guided')}
+            >
+              <ListChecks size={14} />
+              <span>Guided</span>
+            </button>
+            <button
+              type="button"
+              className={`agentic-segmented-btn ${labMode === 'free' ? 'is-active' : ''}`}
+              onClick={() => changeMode('free')}
             >
               <Columns2 size={14} />
-              <span>Split View</span>
-            </button>
-            <button
-              type="button"
-              className={`agentic-segmented-btn ${viewMode === 'agent' ? 'is-active' : ''}`}
-              onClick={() => setViewMode('agent')}
-            >
-              <Monitor size={14} />
-              <span>Agent Only</span>
-            </button>
-            <button
-              type="button"
-              className={`agentic-segmented-btn ${viewMode === 'control-plane' ? 'is-active' : ''}`}
-              onClick={() => setViewMode('control-plane')}
-            >
-              <Shield size={14} />
-              <span>Control Plane Only</span>
+              <span>Free-style</span>
             </button>
           </div>
 
-          <button type="button" className="btn btn-secondary" disabled={busy} onClick={handleReset}>
-            <RotateCcw size={14} />
-            <span>Reset Session</span>
-          </button>
+          {labMode === 'free' && (
+            <div
+              className="agentic-segmented agentic-desktop-toggle"
+              role="group"
+              aria-label="Workspace layout mode"
+            >
+              <button
+                type="button"
+                className={`agentic-segmented-btn ${viewMode === 'split' ? 'is-active' : ''}`}
+                onClick={() => setViewMode('split')}
+              >
+                <Columns2 size={14} />
+                <span>Split View</span>
+              </button>
+              <button
+                type="button"
+                className={`agentic-segmented-btn ${viewMode === 'agent' ? 'is-active' : ''}`}
+                onClick={() => setViewMode('agent')}
+              >
+                <Monitor size={14} />
+                <span>Agent Only</span>
+              </button>
+              <button
+                type="button"
+                className={`agentic-segmented-btn ${viewMode === 'control-plane' ? 'is-active' : ''}`}
+                onClick={() => setViewMode('control-plane')}
+              >
+                <Shield size={14} />
+                <span>Control Plane Only</span>
+              </button>
+            </div>
+          )}
+
+          <div id="tour-lab-controls" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button type="button" className="btn btn-secondary" onClick={() => startLabTour(labMode)}>
+              <Compass size={14} />
+              <span>Lab Tour</span>
+            </button>
+            {labMode === 'free' && (
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={handleReset}>
+                <RotateCcw size={14} />
+                <span>Reset Session</span>
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
-      <MissionBar missionAudit={state.missionAudit} />
+      {labMode === 'guided' ? (
+        <GuidedMode
+          missions={GUIDED_MISSIONS}
+          missionIndex={missionIndex}
+          completed={completedSteps}
+          busy={busy}
+          lastResult={lastResult}
+          onRunStep={runGuidedStep}
+          onNextMission={handleNextMission}
+          onRestartMission={handleRestartMission}
+          onOpenFreeStyle={() => changeMode('free')}
+          onReplay={handleReplay}
+        />
+      ) : (
+        <>
+      <MissionBar missionAudit={state.missionAudit} latched={latchedAssertions} />
 
       <div className="agentic-mobile-switcher">
         <RoleSwitcherBar
@@ -417,7 +589,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
       <main className="agentic-workspace">
         <div className={viewMode === 'split' ? 'agentic-split-grid' : 'agentic-single-grid'}>
           {showAgentDesktop && (
-            <div className={mobileSeat === 'fincore-agent' ? '' : 'hidden-mobile'}>
+            <div id="tour-agent-pane" className={mobileSeat === 'fincore-agent' ? '' : 'hidden-mobile'}>
               <FinCoreAgentPane
                 activeUserId={activeUserId}
                 onSelectUser={handleSelectUser}
@@ -430,7 +602,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
           )}
 
           {showControlDesktop && (
-            <div className={mobileSeat === 'ai-secops' ? '' : 'hidden-mobile'}>
+            <div id="tour-control-plane" className={mobileSeat === 'ai-secops' ? '' : 'hidden-mobile'}>
               <McpGatewayControlPlane
                 state={state}
                 secConsultantName={secConsultantName}
@@ -445,6 +617,8 @@ export const AgenticAiGatewayPage: React.FC = () => {
           )}
         </div>
       </main>
+        </>
+      )}
 
       <ForensicDrawer
         event={inspectedEvent}
