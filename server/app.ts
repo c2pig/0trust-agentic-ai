@@ -22,6 +22,11 @@ export function createCloudRunApp(options?: {
     labSlug: 'agentic-ai',
     env: options?.env,
     kv: options?.kv,
+    // lab-runtime only forwards its own base variables, so the signing ones must be passed through explicitly.
+    extraEnv: {
+      GCP_KMS_KEY_VERSION: process.env.GCP_KMS_KEY_VERSION,
+      KMS_SANDBOX_FALLBACK: process.env.KMS_SANDBOX_FALLBACK
+    },
     registerRoutes(app, wrap) {
       app.get('/api/agentic-ai/state', wrap(stateGet));
       app.post('/api/agentic-ai/invoke', wrap(invokePost));
