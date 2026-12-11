@@ -116,6 +116,8 @@ export const AgenticAiGatewayPage: React.FC = () => {
   const [completedSteps, setCompletedSteps] = useState<ReadonlySet<string>>(() => new Set());
   const [latchedAssertions, setLatchedAssertions] = useState<ReadonlySet<string>>(() => new Set());
   const [lastResult, setLastResult] = useState<GuidedResult | null>(null);
+  const [located, setLocated] = useState<{ ids: string[]; from: string; nonce: number } | null>(null);
+  const [expandSignal, setExpandSignal] = useState(0);
 
   const verifiedUser = useVerifiedUser();
   const secConsultantName = verifiedUser.name || 'Alex Rivera';
@@ -413,7 +415,24 @@ export const AgenticAiGatewayPage: React.FC = () => {
     setMissionIndex(0);
   };
 
+  // "Where" on a guided step: open Free-style on the tab or persona that holds the working control and highlight it.
+  const handleLocate = (step: GuidedStep) => {
+    const target = step.locate;
+    setViewMode('split');
+    if (target.pane === 'agent') {
+      setActiveUserId(target.userId);
+      setMobileSeat('fincore-agent');
+      setExpandSignal((n) => n + 1);
+    } else {
+      setControlTab(target.tab);
+      setMobileSeat('ai-secops');
+    }
+    changeMode('free');
+    setLocated({ ids: target.focusIds, from: step.label, nonce: Date.now() });
+  };
+
   const changeMode = (mode: LabMode) => {
+    if (mode === 'guided') setLocated(null);
     setLabMode(mode);
     try {
       window.localStorage.setItem(MODE_KEY, mode);
@@ -421,6 +440,28 @@ export const AgenticAiGatewayPage: React.FC = () => {
       // The choice just is not remembered.
     }
   };
+
+  // Highlight the located control once Free-style has rendered it.
+  useEffect(() => {
+    if (!located || labMode !== 'free') return;
+    let cleanup: (() => void) | null = null;
+    const timer = window.setTimeout(() => {
+      const els = located.ids
+        .map((id) => document.querySelector<HTMLElement>(`[data-focus="${id}"]`))
+        .filter((el): el is HTMLElement => el !== null);
+      els.forEach((el) => el.classList.add('is-located'));
+      els[0]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const clear = window.setTimeout(() => els.forEach((el) => el.classList.remove('is-located')), 6000);
+      cleanup = () => {
+        window.clearTimeout(clear);
+        els.forEach((el) => el.classList.remove('is-located'));
+      };
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      cleanup?.();
+    };
+  }, [located, labMode, controlTab, activeUserId]);
 
   // Guided progress latches: a step stays done once the gateway has confirmed it.
   useEffect(() => {
@@ -567,6 +608,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
           busy={busy}
           lastResult={lastResult}
           onRunStep={runGuidedStep}
+          onLocate={handleLocate}
           onNextMission={handleNextMission}
           onRestartMission={handleRestartMission}
           onOpenFreeStyle={() => changeMode('free')}
@@ -575,6 +617,17 @@ export const AgenticAiGatewayPage: React.FC = () => {
       ) : (
         <>
       <MissionBar missionAudit={state.missionAudit} latched={latchedAssertions} />
+
+      {located && (
+        <div className="agentic-located-banner" role="status">
+          <span>
+            Showing where to do: <b>{located.from}</b>
+          </span>
+          <button type="button" className="btn btn-dark" onClick={() => changeMode('guided')}>
+            Back to Guided
+          </button>
+        </div>
+      )}
 
       <div className="agentic-mobile-switcher">
         <RoleSwitcherBar
@@ -597,6 +650,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
                 onSendPrompt={handleSendPrompt}
                 chatByUser={chatByUser}
                 busy={busy}
+                expandSignal={expandSignal}
               />
             </div>
           )}

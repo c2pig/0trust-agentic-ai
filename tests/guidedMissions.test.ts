@@ -88,3 +88,15 @@ test('the blast-radius and runaway-agent missions read the kill switch', () => {
   s2.killSwitch.globalQuarantine = true;
   assert.equal(newlyDone(loop, s2, new Set()).length, 3);
 });
+
+test('every step names who, their role and a working control to open in Free-style', () => {
+  for (const step of GUIDED_MISSIONS.flatMap((m) => m.steps)) {
+    assert.ok(step.who.length > 0 && step.role.length > 0, step.id);
+    assert.ok(step.locate.focusIds.length > 0, step.id);
+    for (const id of step.locate.focusIds) assert.match(id, /^(policy|scenario|kill-tool|kill-user|kill-global)(:|$)/, step.id);
+    if (step.locate.pane === 'control-plane') assert.ok(['policies', 'kill-switch'].includes(step.locate.tab), step.id);
+  }
+  const sarahStep = GUIDED_MISSIONS[0].steps[1];
+  assert.equal(sarahStep.who, 'Sarah Chen');
+  assert.equal(sarahStep.role, 'Customer Operations · Senior Support Specialist');
+});

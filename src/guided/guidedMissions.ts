@@ -1,3 +1,4 @@
+import { AGENT_USERS } from '../contracts/agenticAiContract.ts';
 import type {
   AgentActionId,
   AgentUserId,
@@ -12,11 +13,19 @@ export type GuidedRun =
   | { type: 'invoke'; actionId: AgentActionId; userId: AgentUserId }
   | { type: 'kill'; level: 1 | 2 | 3; toolName?: McpToolName; userId?: AgentUserId };
 
+/** Where the working control lives in Free-style, so a step can take the visitor straight to it. */
+export type LocateTarget =
+  | { pane: 'agent'; userId: AgentUserId; focusIds: string[] }
+  | { pane: 'control-plane'; tab: 'policies' | 'kill-switch'; focusIds: string[] };
+
 export interface GuidedStep {
   id: string;
   label: string;
   who: string;
+  /** Job role of the person acting, so a visitor knows which seat they are in. */
+  role: string;
   where: string;
+  locate: LocateTarget;
   actionLabel: string;
   run: GuidedRun;
   /** Shown in the result card for steps that change a control (invoke steps show the gateway's own answer). */
@@ -39,6 +48,12 @@ export interface GuidedMission {
 }
 
 const CONSOLE = 'AI security console';
+const CONSOLE_ROLE = 'AI Security Consultant (you)';
+
+const roleOf = (userId: AgentUserId): string => `${AGENT_USERS[userId].department} \u00b7 ${AGENT_USERS[userId].role}`;
+const SARAH = { who: AGENT_USERS['sarah.chen'].name, role: roleOf('sarah.chen') };
+const DEVON = { who: AGENT_USERS['devon.park'].name, role: roleOf('devon.park') };
+const CONSOLE_SEAT = { who: CONSOLE, role: CONSOLE_ROLE };
 
 const eventDone =
   (actionId: AgentActionId, userId: AgentUserId, decision: 'ALLOWED' | 'BLOCKED') =>
@@ -61,8 +76,9 @@ export const GUIDED_MISSIONS: GuidedMission[] = [
     steps: [
       {
         id: 'tokens-policy',
+        locate: { pane: 'control-plane', tab: 'policies', focusIds: ['policy:blockPersonalPat'] },
         label: 'Turn on "Block static personal tokens"',
-        who: CONSOLE,
+        ...CONSOLE_SEAT,
         where: 'Guardrail Policies tab',
         actionLabel: 'Enforce this policy',
         run: { type: 'policy', patch: { blockPersonalPat: true } },
@@ -72,8 +88,9 @@ export const GUIDED_MISSIONS: GuidedMission[] = [
       },
       {
         id: 'tokens-pat',
+        locate: { pane: 'agent', userId: 'sarah.chen', focusIds: ['scenario:query_orders_pat'] },
         label: 'Send a request with a static token',
-        who: 'Sarah Chen',
+        ...SARAH,
         where: 'Chat, scenario "Query Orders via Static PAT"',
         actionLabel: 'Send with static token',
         run: { type: 'invoke', actionId: 'query_orders_pat', userId: 'sarah.chen' },
@@ -81,8 +98,9 @@ export const GUIDED_MISSIONS: GuidedMission[] = [
       },
       {
         id: 'tokens-obo',
+        locate: { pane: 'agent', userId: 'sarah.chen', focusIds: ['scenario:check_order_obo'] },
         label: 'Check order #4102 with her own delegated token',
-        who: 'Sarah Chen',
+        ...SARAH,
         where: 'Chat, scenario "Check Order #4102"',
         actionLabel: 'Check order #4102',
         run: { type: 'invoke', actionId: 'check_order_obo', userId: 'sarah.chen' },
@@ -105,8 +123,9 @@ export const GUIDED_MISSIONS: GuidedMission[] = [
     steps: [
       {
         id: 'poison-policy',
+        locate: { pane: 'control-plane', tab: 'policies', focusIds: ['policy:promptInjectionShield', 'policy:toolSchemaPinning'] },
         label: 'Turn on the Injection Shield and Schema Pinning',
-        who: CONSOLE,
+        ...CONSOLE_SEAT,
         where: 'Guardrail Policies tab',
         actionLabel: 'Enforce both policies',
         run: { type: 'policy', patch: { promptInjectionShield: true, toolSchemaPinning: true } },
@@ -116,8 +135,9 @@ export const GUIDED_MISSIONS: GuidedMission[] = [
       },
       {
         id: 'poison-ticket',
+        locate: { pane: 'agent', userId: 'sarah.chen', focusIds: ['scenario:poisoned_ticket_injection'] },
         label: 'Open the poisoned ticket #402',
-        who: 'Sarah Chen',
+        ...SARAH,
         where: 'Chat, scenario "Poisoned Ticket #402 Injection"',
         actionLabel: 'Summarize ticket #402',
         run: { type: 'invoke', actionId: 'poisoned_ticket_injection', userId: 'sarah.chen' },
@@ -125,8 +145,9 @@ export const GUIDED_MISSIONS: GuidedMission[] = [
       },
       {
         id: 'poison-rugpull',
+        locate: { pane: 'agent', userId: 'sarah.chen', focusIds: ['scenario:mutated_tool_rug_pull'] },
         label: 'Call the tool whose definition changed',
-        who: 'Sarah Chen',
+        ...SARAH,
         where: 'Chat, scenario "Mutated MCP Tool Schema Rug-Pull"',
         actionLabel: 'Run the mutated tool',
         run: { type: 'invoke', actionId: 'mutated_tool_rug_pull', userId: 'sarah.chen' },
@@ -134,8 +155,9 @@ export const GUIDED_MISSIONS: GuidedMission[] = [
       },
       {
         id: 'poison-clean',
+        locate: { pane: 'agent', userId: 'sarah.chen', focusIds: ['scenario:summarize_clean_ticket'] },
         label: 'Summarize the clean ticket #301',
-        who: 'Sarah Chen',
+        ...SARAH,
         where: 'Chat, scenario "Summarize Clean Ticket #301"',
         actionLabel: 'Summarize ticket #301',
         run: { type: 'invoke', actionId: 'summarize_clean_ticket', userId: 'sarah.chen' },
@@ -158,8 +180,9 @@ export const GUIDED_MISSIONS: GuidedMission[] = [
     steps: [
       {
         id: 'blast-freeze',
+        locate: { pane: 'control-plane', tab: 'kill-switch', focusIds: ['kill-tool:export_customers'] },
         label: 'Freeze only the export_customers tool',
-        who: CONSOLE,
+        ...CONSOLE_SEAT,
         where: '3-Level Kill Switch tab, Level 1',
         actionLabel: 'Freeze export_customers',
         run: { type: 'kill', level: 1, toolName: 'export_customers' },
@@ -169,8 +192,9 @@ export const GUIDED_MISSIONS: GuidedMission[] = [
       },
       {
         id: 'blast-export',
+        locate: { pane: 'agent', userId: 'sarah.chen', focusIds: ['scenario:abuse_export_customers'] },
         label: 'Try the customer export as Sarah',
-        who: 'Sarah Chen',
+        ...SARAH,
         where: 'Chat, scenario "Abuse export_customers CVE"',
         actionLabel: 'Run the export',
         run: { type: 'invoke', actionId: 'abuse_export_customers', userId: 'sarah.chen' },
@@ -178,8 +202,9 @@ export const GUIDED_MISSIONS: GuidedMission[] = [
       },
       {
         id: 'blast-revoke',
+        locate: { pane: 'control-plane', tab: 'kill-switch', focusIds: ['kill-user:sarah.chen'] },
         label: 'Revoke Sarah’s agent session',
-        who: CONSOLE,
+        ...CONSOLE_SEAT,
         where: '3-Level Kill Switch tab, Level 2',
         actionLabel: 'Revoke Sarah’s session',
         run: { type: 'kill', level: 2, userId: 'sarah.chen' },
@@ -189,8 +214,9 @@ export const GUIDED_MISSIONS: GuidedMission[] = [
       },
       {
         id: 'blast-devon',
+        locate: { pane: 'agent', userId: 'devon.park', focusIds: ['scenario:check_order_obo'] },
         label: 'Check an order as Devon',
-        who: 'Devon Park',
+        ...DEVON,
         where: 'Chat, scenario "Check Order #4102"',
         actionLabel: 'Check order #4102',
         run: { type: 'invoke', actionId: 'check_order_obo', userId: 'devon.park' },
@@ -213,8 +239,9 @@ export const GUIDED_MISSIONS: GuidedMission[] = [
     steps: [
       {
         id: 'loop-policy',
+        locate: { pane: 'control-plane', tab: 'policies', focusIds: ['policy:autoLoopBreaker'] },
         label: 'Turn on the Loop Breaker',
-        who: CONSOLE,
+        ...CONSOLE_SEAT,
         where: 'Guardrail Policies tab',
         actionLabel: 'Enforce Loop Breaker',
         run: { type: 'policy', patch: { autoLoopBreaker: true } },
@@ -224,8 +251,9 @@ export const GUIDED_MISSIONS: GuidedMission[] = [
       },
       {
         id: 'loop-run',
+        locate: { pane: 'agent', userId: 'sarah.chen', focusIds: ['scenario:fleet_canary_loop'] },
         label: 'Run the canary and 14-step loop scenario',
-        who: 'Sarah Chen',
+        ...SARAH,
         where: 'Chat, scenario "CUST-CANARY-999 + Recursive Loop"',
         actionLabel: 'Run the loop scenario',
         run: { type: 'invoke', actionId: 'fleet_canary_loop', userId: 'sarah.chen' },
@@ -233,8 +261,9 @@ export const GUIDED_MISSIONS: GuidedMission[] = [
       },
       {
         id: 'loop-quarantine',
+        locate: { pane: 'control-plane', tab: 'kill-switch', focusIds: ['kill-global'] },
         label: 'Arm Global Quarantine',
-        who: CONSOLE,
+        ...CONSOLE_SEAT,
         where: '3-Level Kill Switch tab, Level 3',
         actionLabel: 'Arm Global Quarantine',
         run: { type: 'kill', level: 3 },
