@@ -116,6 +116,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
   const [completedSteps, setCompletedSteps] = useState<ReadonlySet<string>>(() => new Set());
   const [latchedAssertions, setLatchedAssertions] = useState<ReadonlySet<string>>(() => new Set());
   const [lastResult, setLastResult] = useState<GuidedResult | null>(null);
+  const [stepResults, setStepResults] = useState<Record<string, GuidedResult>>({});
   const [located, setLocated] = useState<{ ids: string[]; from: string; nonce: number } | null>(null);
   const [expandSignal, setExpandSignal] = useState(0);
 
@@ -386,7 +387,11 @@ export const AgenticAiGatewayPage: React.FC = () => {
         };
       }
     }
-    if (result) setLastResult({ ...result, stepId: step.id, missionId: mission.id });
+    if (result) {
+      const full = { ...result, stepId: step.id, missionId: mission.id };
+      setLastResult(full);
+      setStepResults((prev) => ({ ...prev, [step.id]: full }));
+    }
   };
 
   const handleNextMission = async () => {
@@ -405,6 +410,11 @@ export const AgenticAiGatewayPage: React.FC = () => {
         mission.steps.forEach((st) => next.delete(st.id));
         return next;
       });
+      setStepResults((prev) => {
+        const next = { ...prev };
+        mission.steps.forEach((st) => delete next[st.id]);
+        return next;
+      });
     }
   };
 
@@ -412,6 +422,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
     await handleReset();
     setLastResult(null);
     setCompletedSteps(new Set());
+    setStepResults({});
     setMissionIndex(0);
   };
 
@@ -607,6 +618,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
           completed={completedSteps}
           busy={busy}
           lastResult={lastResult}
+          stepResults={stepResults}
           onRunStep={runGuidedStep}
           onLocate={handleLocate}
           onNextMission={handleNextMission}

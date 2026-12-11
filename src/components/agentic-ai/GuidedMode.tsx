@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Check, Compass, ExternalLink } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Compass, ExternalLink } from 'lucide-react';
 import {
   currentStep,
   missionVerified,
@@ -21,6 +21,7 @@ export interface GuidedModeProps {
   completed: ReadonlySet<string>;
   busy: boolean;
   lastResult: GuidedResult | null;
+  stepResults: Record<string, GuidedResult>;
   onRunStep: (step: GuidedStep) => void;
   onLocate: (step: GuidedStep) => void;
   onNextMission: () => void;
@@ -35,6 +36,7 @@ export const GuidedMode: React.FC<GuidedModeProps> = ({
   completed,
   busy,
   lastResult,
+  stepResults,
   onRunStep,
   onLocate,
   onNextMission,
@@ -42,6 +44,7 @@ export const GuidedMode: React.FC<GuidedModeProps> = ({
   onOpenFreeStyle,
   onReplay
 }) => {
+  const [openStepId, setOpenStepId] = React.useState<string | null>(null);
   const total = missions.length;
   const finished = missionIndex >= total;
   const mission = finished ? null : missions[missionIndex];
@@ -115,11 +118,65 @@ export const GuidedMode: React.FC<GuidedModeProps> = ({
                 {mission.steps.map((s, i) => {
                   const done = completed.has(s.id);
                   const now = !verified && step?.id === s.id;
+                  const open = done && openStepId === s.id;
+                  const past = stepResults[s.id];
                   return (
-                    <li key={s.id} className={`guided-step ${done ? 'is-done' : now ? 'is-now' : ''}`}>
-                      <span className="guided-step-dot">{done ? <Check size={13} /> : i + 1}</span>
-                      <span className="guided-step-label">{s.label}</span>
-                      <span className="guided-step-who">{s.who}</span>
+                    <li key={s.id} className={`guided-step ${done ? 'is-done' : now ? 'is-now' : ''} ${open ? 'is-open' : ''}`}>
+                      {done ? (
+                        <button
+                          type="button"
+                          className="guided-step-row guided-step-toggle"
+                          aria-expanded={open}
+                          aria-controls={`guided-step-detail-${s.id}`}
+                          onClick={() => setOpenStepId(open ? null : s.id)}
+                        >
+                          <span className="guided-step-dot"><Check size={13} /></span>
+                          <span className="guided-step-label">{s.label}</span>
+                          <span className="guided-step-who">{s.who}</span>
+                          <ChevronDown size={14} className="guided-step-chevron" aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <div className="guided-step-row">
+                          <span className="guided-step-dot">{i + 1}</span>
+                          <span className="guided-step-label">{s.label}</span>
+                          <span className="guided-step-who">{s.who}</span>
+                        </div>
+                      )}
+                      {open && (
+                        <div className="guided-step-detail" id={`guided-step-detail-${s.id}`}>
+                          <dl className="guided-facts">
+                            <div className="guided-fact">
+                              <dt>Who</dt>
+                              <dd>{s.who}</dd>
+                            </div>
+                            <div className="guided-fact">
+                              <dt>Role</dt>
+                              <dd>{s.role}</dd>
+                            </div>
+                            <div className="guided-fact guided-fact-where">
+                              <dt>Where</dt>
+                              <dd>
+                                <span>{s.where}</span>
+                                <button type="button" className="guided-where" onClick={() => onLocate(s)}>
+                                  Show in Free-style
+                                  <ExternalLink size={11} />
+                                </button>
+                              </dd>
+                            </div>
+                          </dl>
+                          {past ? (
+                            <div className={`guided-result is-${past.tone}`}>
+                              <div className="guided-result-head">
+                                <span className="guided-result-code">{past.code}</span>
+                                <span>{past.tone === 'block' ? 'Blocked, as intended' : 'Allowed'}</span>
+                              </div>
+                              <div>{past.text}</div>
+                            </div>
+                          ) : (
+                            <div className="guided-muted">Confirmed from the gateway state.</div>
+                          )}
+                        </div>
+                      )}
                     </li>
                   );
                 })}
