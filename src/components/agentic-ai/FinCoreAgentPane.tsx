@@ -50,6 +50,10 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const [expandedTraceIds, setExpandedTraceIds] = useState<Record<string, boolean>>({});
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (menuOpen) drawerRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [menuOpen]);
 
   const activeUser = AGENT_USERS[activeUserId];
   const messages = chatByUser[activeUserId] || [];
@@ -245,7 +249,7 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
         </div>
 
         {/* Collapsible Interactive Scenario Menu */}
-        <div className="agentic-scenario-drawer">
+        <div className="agentic-scenario-drawer" ref={drawerRef}>
           <div className="agentic-scenario-header">
             <button
               type="button"
