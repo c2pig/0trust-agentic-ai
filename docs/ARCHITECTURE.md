@@ -22,6 +22,7 @@
    - Asymmetric **ECDSA P-256** (`EC_SIGN_P256_SHA256`) key (`kr-agentic-ai/key-obo-caep-es256`) provisioned in `infra/terraform/main.tf` with a live JWKS endpoint (`/.well-known/jwks.json`).
    - Signs and verifies **RFC 8693 OBO JWTs** (`sub`, `act.sub`, `aud`, `scope`, `exp`, `jti`), **OpenID CAEP `session-revoked` SETs** (`secevent+jwt` stored in Firestore `caep_revocations`), and **MCP Registry SHA-256 tool schema attestations**.
    - Includes a real ephemeral ECDSA P-256 WebCrypto fallback (`KMS_SANDBOX_FALLBACK=true`) for offline/CI test execution.
+   - On Cloud Run, `server/app.ts` passes `GCP_KMS_KEY_VERSION` and `KMS_SANDBOX_FALLBACK` through to the app (the shared lab runtime forwards only its base variables).
 3. **Plane 3 · Untrusted Agent Runtime & Control Plane BFF (`zerotrust-lab-agentic-ai` · `server/` + `services/agent-runtime/`):**
    - Single public Cloud Run entry service called by `0trust-lab-router` (`min_instance_count = 0`).
    - Runs as `sa-lab-agentic-ai` (`sa-agent-runtime`), granted `roles/run.invoker` **ONLY** on `zerotrust-mcp-gateway` (authenticating via `X-Serverless-Authorization` GCP IAM ID token) and **NO** `roles/run.invoker` on `zerotrust-mcp-erp-server` — physically unable to bypass the MCP Gateway.
