@@ -1,7 +1,8 @@
 import {
   getGcpAccessToken,
   redactSensitiveStrings,
-  type GcpAuthEnv
+  type GcpAuthEnv,
+  tracedFetch
 } from '@c2pig/lab-runtime';
 import type { AgentActionId, McpToolName } from '../../src/contracts/agenticAiContract.ts';
 import { ERP_TICKETS } from '../mcp-erp-server/tools.ts';
@@ -415,7 +416,7 @@ export async function generateConversationalReplyWithVertexAi(input: {
           : `https://${region}-aiplatform.googleapis.com/v1/projects/${project}/locations/${region}/publishers/google/models/${model}:generateContent`;
 
       try {
-        const res = await fetch(endpoint, {
+        const res = await tracedFetch('vertex-ai', endpoint, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${token}`,
@@ -501,7 +502,7 @@ export async function synthesizeAgentReplyWithVertexAi(input: {
           : `https://${region}-aiplatform.googleapis.com/v1/projects/${project}/locations/${region}/publishers/google/models/${model}:generateContent`;
 
       try {
-        const res = await fetch(endpoint, {
+        const res = await tracedFetch('vertex-ai', endpoint, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${token}`,
