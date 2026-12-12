@@ -98,3 +98,21 @@ variable "llm_sandbox_fallback" {
   default     = false
   description = "Deterministic sandbox fallback toggle for offline/CI runs."
 }
+
+variable "agent_api_enabled" {
+  type        = bool
+  default     = true
+  description = "J08: serve the agent-only MCP endpoint /agent-api/mcp (platform-native comparison). Needs agent_engine_resource. Set false to roll back."
+}
+
+variable "agent_engine_resource" {
+  type        = string
+  default     = "projects/157608776247/locations/us-central1/reasoningEngines/6566161120409681920"
+  description = "Agent Runtime engine of the WB1 comparison agent (changes on every new engine; empty = endpoint off). Keep in step with agents.json in managed-infrastructure."
+}
+
+variable "agent_identity_audience" {
+  type        = string
+  default     = "https://zerotrust-lab-agentic-ai-cgiulaam4q-uc.a.run.app"
+  description = "Audience the agent mints its ID token for and /agent-api/mcp requires (the WB1 Cloud Run URL)."
+}

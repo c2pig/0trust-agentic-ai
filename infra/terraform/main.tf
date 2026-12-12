@@ -9,6 +9,14 @@ locals {
   resolved_mcp_gateway_image    = var.mcp_gateway_image != "" ? var.mcp_gateway_image : var.cloud_run_image
   resolved_mcp_erp_server_image = var.mcp_erp_server_image != "" ? var.mcp_erp_server_image : var.cloud_run_image
   kms_key_version_id            = "${google_kms_crypto_key.obo_caep_signer.id}/cryptoKeyVersions/1"
+  # J08: Agent Identity trust domain of this project (no organization), used to verify the comparison agent's ID token.
+  agent_trust_domain = "agents.global.proj-${data.google_project.this.number}.system.id.goog"
+  agent_issuer       = "https://sts.googleapis.com/v1/projects/${data.google_project.this.number}/locations/global/workloadIdentityPools/${local.agent_trust_domain}"
+  agent_real         = var.agent_api_enabled && var.agent_engine_resource != ""
+}
+
+data "google_project" "this" {
+  project_id = var.gcp_project_id
 }
 
 # ==============================================================================
@@ -326,7 +334,13 @@ module "cloud_run_lab" {
       MCP_GATEWAY_URL      = google_cloud_run_v2_service.mcp_gateway.uri
       LLM_SANDBOX_FALLBACK = var.llm_sandbox_fallback ? "true" : "false"
     },
-    var.otlp_endpoint != "" ? { OTLP_ENDPOINT = var.otlp_endpoint } : {}
+    var.otlp_endpoint != "" ? { OTLP_ENDPOINT = var.otlp_endpoint } : {},
+    local.agent_real ? {
+      AGENT_API_ENABLED       = "true"
+      AGENT_IDENTITY_ISSUER   = local.agent_issuer
+      AGENT_IDENTITY_AUDIENCE = var.agent_identity_audience
+      AGENT_ENGINE_RESOURCE   = var.agent_engine_resource
+    } : {}
   )
 
   secret_env_vars = merge(
