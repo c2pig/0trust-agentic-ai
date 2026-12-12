@@ -1,8 +1,4 @@
-import {
-  parseOrCreateTraceparent,
-  type BaseCloudRunEnv,
-  type StateStore
-} from '@c2pig/lab-runtime';
+import { parseOrCreateTraceparent, type BaseCloudRunEnv, type StateStore, tracedFetch } from '@c2pig/lab-runtime';
 import {
   AGENT_ACTIONS,
   AGENT_USERS,
@@ -91,7 +87,7 @@ export async function syncCaepRevocationWithGateway(input: {
       headers['Authorization'] = `Bearer ${idToken}`;
     }
     try {
-      await fetch(`${gatewayUrl.replace(/\/$/, '')}${path}`, {
+      await tracedFetch('mcp-gateway', `${gatewayUrl.replace(/\/$/, '')}${path}`, {
         method: 'POST',
         headers,
         body,
@@ -536,7 +532,7 @@ export async function executeAgentActionVia7Planes(input: {
     if (idToken) {
       headers['X-Serverless-Authorization'] = `Bearer ${idToken}`;
     }
-    gwResponse = await fetch(`${gwUrl.replace(/\/$/, '')}/mcp`, {
+    gwResponse = await tracedFetch('mcp-gateway', `${gwUrl.replace(/\/$/, '')}/mcp`, {
       method: 'POST',
       headers,
       body: JSON.stringify(gatewayBody),
