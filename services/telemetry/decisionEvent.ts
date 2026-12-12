@@ -20,6 +20,17 @@ export interface DecisionEvent {
   severity: 'info' | 'warn' | 'critical';
   outcome: string;
   http_status: number;
+  /** Agent behaviour fields (tool calls through the MCP gateway). Ids, names and counts only: no prompts, tokens or payloads. */
+  agent_id?: string;
+  actor_user?: string;
+  tool?: string;
+  server_id?: string;
+  hop?: number;
+  token_type?: string;
+  schema_match?: boolean;
+  dlp_triggered?: boolean;
+  loop_breaker?: boolean;
+  latency_ms?: number;
 }
 
 export function buildDecisionEvent(input: { type: string; system: string; action: string; sessionId: string; traceparent: string; httpStatus: number; outcomeCode: string }): DecisionEvent {
@@ -40,6 +51,29 @@ export function buildDecisionEvent(input: { type: string; system: string; action
     severity: decision === 'error' ? 'critical' : decision === 'deny' ? 'warn' : 'info',
     outcome: input.outcomeCode,
     http_status: s
+  };
+}
+
+export interface ToolCallInput {
+  sessionId: string; traceparent: string; httpStatus: number; outcomeCode: string;
+  agentId: string | null; actorUser: string; tool: string; serverId: string; hop: number; tokenType: string;
+  schemaMatch: boolean; dlpTriggered: boolean; loopBreaker: boolean; latencyMs: number;
+}
+
+/** One decision event per MCP gateway tool call: what the agent tried, on whose behalf, and what the gateway decided. */
+export function buildToolCallEvent(i: ToolCallInput): DecisionEvent {
+  return {
+    ...buildDecisionEvent({ type: 'tool.call', system: 'mcp-gateway', action: i.tool, sessionId: i.sessionId, traceparent: i.traceparent, httpStatus: i.httpStatus, outcomeCode: i.outcomeCode }),
+    agent_id: i.agentId ?? 'none',
+    actor_user: i.actorUser,
+    tool: i.tool,
+    server_id: i.serverId,
+    hop: i.hop,
+    token_type: i.tokenType,
+    schema_match: i.schemaMatch,
+    dlp_triggered: i.dlpTriggered,
+    loop_breaker: i.loopBreaker,
+    latency_ms: i.latencyMs
   };
 }
 

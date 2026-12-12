@@ -17,6 +17,7 @@ import {
 import { createMcpErpServerApp } from '../mcp-erp-server/app.ts';
 import type { McpJsonSchemaTool } from '../mcp-erp-server/tools.ts';
 import { getGcpIdentityToken } from '../shared/gcpIdentity.ts';
+import { buildToolCallEvent, emitDecisionEvent } from '../telemetry/decisionEvent.ts';
 import {
   computeCanonicalSha256,
   getSharedKmsCrypto,
@@ -289,6 +290,15 @@ export function createMcpGatewayApp(options?: {
         void postOtlpPayload(env, '/v1/traces', tracePayload);
         void postOtlpPayload(env, '/v1/logs', logPayload);
       }
+
+      void emitDecisionEvent(
+        buildToolCallEvent({
+          sessionId: body.sessionId, traceparent: trace.traceparent, httpStatus, outcomeCode, agentId: verifiedAct, actorUser: body.userId,
+          tool: body.toolName, serverId, hop: body.hopCount ?? 1, tokenType, schemaMatch, dlpTriggered: Boolean(extra?.dlpTriggered),
+          loopBreaker: Boolean(extra?.velocityBreakerTriggered), latencyMs
+        }),
+        { K_SERVICE: (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.K_SERVICE, OTLP_ENDPOINT: env.OTLP_ENDPOINT, OTLP_AUTH_HEADER: env.OTLP_AUTH_HEADER, OTEL_SERVICE_NAME: serviceName }
+      );
 
       const payload: GatewayEvaluationTrace = {
         httpStatus,
