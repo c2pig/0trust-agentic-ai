@@ -59,7 +59,7 @@ export async function onRequestPost({
   await saveSessionState(env.STATE_KV, result.state);
 
   await emitDecisionEvent(
-    buildDecisionEvent({ type: 'agent.invoke', system: 'agentic-ai', action: 'invoke', sessionId: parsed.sessionId, traceparent: trace.traceparent, httpStatus: result.httpStatus, outcomeCode: String((result as { outcomeCode?: string }).outcomeCode ?? 'OK') }),
+    buildDecisionEvent({ type: 'agent.invoke', system: 'agentic-ai', action: String(actionId ?? 'custom_chat_prompt'), sessionId: parsed.sessionId, traceparent: trace.traceparent, httpStatus: result.httpStatus, outcomeCode: String((result as { outcomeCode?: string }).outcomeCode ?? 'OK') }),
     typeof process !== 'undefined' ? process.env : {}
   );
   {

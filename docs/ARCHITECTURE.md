@@ -67,3 +67,4 @@ On Cloud Run the main decision route writes one `afi.event/v1` JSON line to stdo
 
 ## Telemetry to Grafana
 The MCP gateway sends one `afi.event/v1` decision event (`type: tool.call`) per tool call over OTLP. The invoke route also sends one `agent.content/v1` log per invoke (prompt, response and tool result as sent; bearer tokens and JWTs are stripped). Set `AGENT_CONTENT_CAPTURE=off` to stop content capture. Both are best effort and never fail a request.
+Decision events carry the requested action id (for example check_order_obo) in `action`, so dashboards can break decisions down by what the agent was asked to do.
