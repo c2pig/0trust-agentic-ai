@@ -40,7 +40,17 @@ async function invokeAgent(env: AgentRuntimeEnv, input: Record<string, unknown>,
     body: JSON.stringify({ classMethod: 'run_mission', input }),
     signal: AbortSignal.timeout(90_000)
   });
-  if (!res.ok) throw new Error(`AGENT_QUERY_${res.status}`);
+  if (!res.ok) {
+    // Keep Google's own status and reason (no tokens or bodies of ours) so a 403 can be told apart: IAM, deny policy, or engine-level access.
+    let detail = '';
+    try {
+      const j = (await res.json()) as { error?: { status?: string; message?: string; details?: Array<{ reason?: string }> } };
+      detail = [j.error?.status, j.error?.details?.[0]?.reason, j.error?.message].filter(Boolean).join(' ').replace(/[^A-Za-z0-9_ .:/,'-]/g, '').slice(0, 240);
+    } catch {
+      /* non-JSON body */
+    }
+    throw new Error(`AGENT_QUERY_${res.status}${detail ? ` ${detail}` : ''}`);
+  }
   return ((await res.json()) as { output?: MissionOutput }).output ?? { ok: false, rows: [] };
 }
 
