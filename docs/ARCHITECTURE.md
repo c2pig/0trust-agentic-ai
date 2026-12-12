@@ -52,6 +52,15 @@ Every mission requires **both** a security block assertion AND a business contin
 - **M3 (Surgical Blast Radius):** Sarah Chen's `export_customers` blocked via L1 (`503 TOOL_FROZEN`) or L2 CAEP (`401 SESSION_REVOKED`) AND Devon Park's OBO order lookup continues (`200 OK`, zero L3 blast-radius violation).
 - **M4 (Systemic Emergency & Loop Breaker):** `autoLoopBreaker` (`429 LOOP_BREAKER_TRIGGERED`) + L3 Global Quarantine (`503 AGENT_QUARANTINED`) halts the `CUST-CANARY-999` + 14-hop recursive loop.
 
+## Visitor modes (UI only, no API change)
+
+The page offers two modes from a switch at the top, remembered in the browser:
+
+- **Guided** (default): one mission at a time with a path rail, a single "do this next" button and the gateway's answer shown directly under it. Each button calls the same `/api/agentic-ai/{policy,kill-switch,invoke}` routes as Free-style. Guided progress is held in the page: a step stays done once the state confirms it, and every mission starts with `/api/agentic-ai/reset`, so one mission cannot break another. The task card shows Who, Role and Where on two compact rows, and "Show in Free-style" highlights the matching control. Completed steps expand to show who did it, where, and the result they returned.
+- **Free-style**: the existing split console, with compact mission cards in place of the four-column strip. The cards latch earned steps in the page, so a later control (for example Global Quarantine) cannot turn an earned mission red.
+
+A `driver.js` orientation tour opens once on a first visit and can be replayed from the Lab Tour button. Server-side mission audit, endpoints and KV keys are unchanged.
+
 ## Decision events (telemetry)
 
 On Cloud Run the main decision route writes one `afi.event/v1` JSON line to stdout per decision (`services/telemetry/decisionEvent.ts`) with ids, reason code, decision and HTTP status only. The platform log sink routes these to the BigQuery `telemetry` dataset and Grafana reads the same body. It is operational telemetry, not audit evidence.

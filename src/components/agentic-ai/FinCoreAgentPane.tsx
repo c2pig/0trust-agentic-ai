@@ -36,6 +36,8 @@ export interface FinCoreAgentPaneProps {
   onSendPrompt: (prompt: string) => void;
   chatByUser: Record<AgentUserId, ChatTurnMessage[]>;
   busy: boolean;
+  /** Increment to open the scenario drawer, for example when a guided step points at a scenario. */
+  expandSignal?: number;
 }
 
 export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
@@ -44,13 +46,17 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
   onInvokeAction,
   onSendPrompt,
   chatByUser,
-  busy
+  busy,
+  expandSignal = 0
 }) => {
   const [draft, setDraft] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [expandedTraceIds, setExpandedTraceIds] = useState<Record<string, boolean>>({});
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (expandSignal > 0) setMenuOpen(true);
+  }, [expandSignal]);
   useEffect(() => {
     if (menuOpen) drawerRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [menuOpen]);
@@ -257,7 +263,7 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
               onClick={() => setMenuOpen((o) => !o)}
             >
               <Sparkles size={12} style={{ color: 'var(--accent-primary)' }} />
-              <span>Scenarios ({goodActions.length + badActions.length}) · Good &amp; M1–M4 Exploits</span>
+              <span>Scenarios ({goodActions.length + badActions.length}) · Good &amp; attack scenarios</span>
               {menuOpen ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
             </button>
             <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
@@ -272,6 +278,7 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
                   <button
                     key={action.id}
                     type="button"
+                    data-focus={`scenario:${action.id}`}
                     className="agentic-chip-btn is-good"
                     disabled={busy}
                     title={action.description}
@@ -286,6 +293,7 @@ export const FinCoreAgentPane: React.FC<FinCoreAgentPaneProps> = ({
                   <button
                     key={action.id}
                     type="button"
+                    data-focus={`scenario:${action.id}`}
                     className="agentic-chip-btn is-bad"
                     disabled={busy}
                     title={action.description}

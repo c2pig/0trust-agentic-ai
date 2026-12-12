@@ -227,7 +227,7 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
             {POLICY_ITEMS.map((item) => {
               const enabled = state.policies[item.key];
               return (
-                <div key={item.key} className="agentic-policy-row">
+                <div key={item.key} className="agentic-policy-row" data-focus={`policy:${item.key}`}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-semibold)' }}>
@@ -275,6 +275,7 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
                     <div
                       key={tool}
                       className="agentic-policy-row"
+                      data-focus={`kill-tool:${tool}`}
                       style={{ backgroundColor: 'var(--bg-surface)' }}
                     >
                       <code style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-semibold)' }}>
@@ -311,6 +312,7 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
                     <div
                       key={uid}
                       className="agentic-policy-row"
+                      data-focus={`kill-user:${uid}`}
                       style={{ backgroundColor: 'var(--bg-surface)' }}
                     >
                       <div>
@@ -335,7 +337,10 @@ export const McpGatewayControlPlane: React.FC<McpGatewayControlPlaneProps> = ({
               </div>
             </div>
 
-            <div className={`agentic-kill-tier ${state.killSwitch.globalQuarantine ? 'is-critical' : ''}`}>
+            <div
+              className={`agentic-kill-tier ${state.killSwitch.globalQuarantine ? 'is-critical' : ''}`}
+              data-focus="kill-global"
+            >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                   <ShieldAlert size={18} style={{ color: 'var(--accent-crimson)', flexShrink: 0, marginTop: 2 }} />
