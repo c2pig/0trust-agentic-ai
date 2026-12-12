@@ -8,7 +8,7 @@
  * pinning, kill switch, OPA, DLP, loop breaker). Outside /api/*, so the Cloudflare router secret does not apply: the token is
  * the only credential, and every failure is closed.
  */
-import { parseOrCreateTraceparent, sanitizeSessionId, type StateStore } from '@c2pig/lab-runtime';
+import { parseOrCreateTraceparent, sanitizeSessionId, withModule, type StateStore } from '@c2pig/lab-runtime';
 import { AGENT_USERS, type AgentActionId, type AgentUserId } from '../src/contracts/agenticAiContract.ts';
 import { executeAgentActionVia7Planes, type AgentRuntimeEnv } from '../services/agent-runtime/orchestrator.ts';
 import { agentSpiffeId, AgentIdentityVerifier } from '../services/identity/agentIdentity.ts';
@@ -57,7 +57,7 @@ export async function handleAgentApi(request: Request, env: AgentApiEnv, verifie
   // Authenticate before reading any session: an unverifiable agent causes no state read or write.
   const bearer = /^Bearer (.+)$/.exec(request.headers.get('authorization') ?? '')?.[1];
   if (!verifier) return json({ error: 'AGENT_IDENTITY_NOT_CONFIGURED' }, 503);
-  const who = await verifier.verify(bearer);
+  const who = await withModule('identity', () => verifier.verify(bearer));
   if (!who.ok) console.warn(`agent-api: unattested workload (${who.reason})`);
   if (!who.ok) return json({ error: 'UNATTESTED_WORKLOAD', message: `Agent credential not verifiable (${who.reason}).` }, 401);
 

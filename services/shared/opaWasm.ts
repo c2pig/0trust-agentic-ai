@@ -1,3 +1,4 @@
+import { withModule } from '@c2pig/lab-runtime';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -215,10 +216,15 @@ async function loadMcpGatewayWasm(): Promise<LoadedOpaWasmPolicy> {
   return new LoadedOpaWasmPolicy(memory, exports, policySha256);
 }
 
-export async function evaluateMcpGatewayPolicy(input: OpaGatewayInput): Promise<OpaGatewayDecision> {
+async function evaluateMcpGatewayPolicyInner(input: OpaGatewayInput): Promise<OpaGatewayDecision> {
   if (!cachedPolicyPromise) {
     cachedPolicyPromise = loadMcpGatewayWasm();
   }
   const policy = await cachedPolicyPromise;
   return policy.evaluate(input);
+}
+
+/** Module-level span for the service map. */
+export function evaluateMcpGatewayPolicy(...args: Parameters<typeof evaluateMcpGatewayPolicyInner>) {
+  return withModule('policy', () => evaluateMcpGatewayPolicyInner(...args));
 }

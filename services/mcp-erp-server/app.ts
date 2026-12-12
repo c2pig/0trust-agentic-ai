@@ -2,6 +2,7 @@ import {
   buildOtlpLogPayload,
   buildOtlpTracePayload,
   parseOrCreateTraceparent,
+  readTraceparent,
   postOtlpPayload,
   type OtlpEnv
 } from '@c2pig/lab-runtime';
@@ -26,7 +27,7 @@ export function createMcpErpServerApp(env: McpErpServerEnv = {}) {
     const startMs = Date.now();
     const startNano = `${BigInt(startMs) * 1_000_000n}`;
     const url = new URL(request.url);
-    const trace = parseOrCreateTraceparent(request.headers.get('traceparent'));
+    const trace = parseOrCreateTraceparent(readTraceparent(request.headers));
     const sessionId = request.headers.get('x-session-id') || 'mcp-erp';
 
     if (request.method === 'GET' && url.pathname === '/healthz') {

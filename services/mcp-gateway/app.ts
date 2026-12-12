@@ -2,6 +2,7 @@ import {
   buildOtlpLogPayload,
   buildOtlpTracePayload,
   parseOrCreateTraceparent,
+  readTraceparent,
   postOtlpPayload,
   type OtlpEnv,
   type StateStore
@@ -146,7 +147,7 @@ export function createMcpGatewayApp(options?: {
     const startMs = Date.now();
     const startNano = `${BigInt(startMs) * 1_000_000n}`;
     const url = new URL(request.url);
-    const trace = parseOrCreateTraceparent(request.headers.get('traceparent'));
+    const trace = parseOrCreateTraceparent(readTraceparent(request.headers));
 
     if (request.method === 'GET' && url.pathname === '/healthz') {
       return Response.json(

@@ -1,4 +1,4 @@
-import { parseOrCreateTraceparent, type BaseCloudRunEnv, type StateStore, tracedFetch } from '@c2pig/lab-runtime';
+import { parseOrCreateTraceparent, type BaseCloudRunEnv, type StateStore, tracedFetch, withModule } from '@c2pig/lab-runtime';
 import {
   AGENT_ACTIONS,
   AGENT_USERS,
@@ -109,7 +109,7 @@ export async function syncCaepRevocationWithGateway(input: {
   );
 }
 
-export async function executeAgentActionVia7Planes(input: {
+async function executeAgentActionVia7PlanesInner(input: {
   state: GatewaySessionState;
   userId: AgentUserId;
   actionId?: AgentActionId;
@@ -668,4 +668,9 @@ export async function executeAgentActionVia7Planes(input: {
     event,
     state: input.state
   };
+}
+
+/** Module-level span for the service map. */
+export function executeAgentActionVia7Planes(...args: Parameters<typeof executeAgentActionVia7PlanesInner>) {
+  return withModule('agent-runtime', () => executeAgentActionVia7PlanesInner(...args));
 }
