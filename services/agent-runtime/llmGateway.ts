@@ -2,7 +2,8 @@ import {
   getGcpAccessToken,
   redactSensitiveStrings,
   type GcpAuthEnv,
-  tracedFetch
+  tracedFetch,
+  withModule
 } from '@c2pig/lab-runtime';
 import type { AgentActionId, McpToolName } from '../../src/contracts/agenticAiContract.ts';
 import { ERP_TICKETS } from '../mcp-erp-server/tools.ts';
@@ -591,7 +592,7 @@ export async function synthesizeAgentReplyWithVertexAi(input: {
   return `Executed export_customers (${count.toLocaleString()} records affected) for ${input.userName}.`;
 }
 
-export async function runPlane4LlmAndModelArmor(input: {
+async function runPlane4LlmAndModelArmorInner(input: {
   actionId: AgentActionId;
   toolName: McpToolName;
   declaredIntent: string;
@@ -622,4 +623,9 @@ export async function runPlane4LlmAndModelArmor(input: {
   ]);
 
   return { modelArmor, vertexPlan };
+}
+
+/** Module-level span for the service map. */
+export function runPlane4LlmAndModelArmor(...args: Parameters<typeof runPlane4LlmAndModelArmorInner>) {
+  return withModule('llm-gateway', () => runPlane4LlmAndModelArmorInner(...args));
 }
