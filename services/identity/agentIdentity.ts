@@ -36,7 +36,7 @@ export class AgentIdentityVerifier {
   private keys: { at: number; jwks: Jwk[] } | null = null;
   private readonly o: Required<Omit<AgentVerifierOptions, 'fetchImpl' | 'now'>> & { fetchImpl: typeof fetch; now: () => number };
   constructor(opts: AgentVerifierOptions) {
-    this.o = { maxAgeSec: 300, skewSec: 60, fetchImpl: fetch, now: Date.now, ...opts };
+    this.o = { maxAgeSec: 300, skewSec: 60, ...opts, now: opts.now ?? Date.now, fetchImpl: opts.fetchImpl ?? fetch };
   }
   private async loadJwks(): Promise<Jwk[]> {
     const { fetchImpl, issuer } = this.o;
