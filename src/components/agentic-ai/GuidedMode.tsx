@@ -30,7 +30,7 @@ export interface GuidedModeProps {
   onReplay: () => void;
 }
 
-/** How long a finished step stays on screen before its card collapses, so the result can be read. */
+/** How long (ms) a finished step stays on screen before its card collapses, so the result can be read. */
 export const STEP_COLLAPSE_DELAY_MS = 2000;
 
 /**
