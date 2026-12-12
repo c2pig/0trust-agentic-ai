@@ -30,10 +30,33 @@ export interface GuidedModeProps {
   onReplay: () => void;
 }
 
+/** How long (ms) a finished step stays on screen before its card collapses, so the result can be read. */
+export const STEP_COLLAPSE_DELAY_MS = 2000;
+
+/**
+ * Display-only copy of `completed`: new steps appear after a short delay, removals (restart, replay) are immediate.
+ * Completion itself is still recorded straight away by the page.
+ */
+function useDelayedCompleted(completed: ReadonlySet<string>, delayMs: number): ReadonlySet<string> {
+  const [shown, setShown] = React.useState<ReadonlySet<string>>(completed);
+  React.useEffect(() => {
+    const removed = [...shown].some((id) => !completed.has(id));
+    const added = [...completed].some((id) => !shown.has(id));
+    if (removed) {
+      setShown(new Set([...shown].filter((id) => completed.has(id))));
+      return;
+    }
+    if (!added) return;
+    const timer = window.setTimeout(() => setShown(completed), delayMs);
+    return () => window.clearTimeout(timer);
+  }, [completed, shown, delayMs]);
+  return shown;
+}
+
 export const GuidedMode: React.FC<GuidedModeProps> = ({
   missions,
   missionIndex,
-  completed,
+  completed: completedNow,
   busy,
   lastResult,
   stepResults,
@@ -45,6 +68,7 @@ export const GuidedMode: React.FC<GuidedModeProps> = ({
   onReplay
 }) => {
   const [openStepId, setOpenStepId] = React.useState<string | null>(null);
+  const completed = useDelayedCompleted(completedNow, STEP_COLLAPSE_DELAY_MS);
   const total = missions.length;
   const finished = missionIndex >= total;
   const mission = finished ? null : missions[missionIndex];
