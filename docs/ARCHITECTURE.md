@@ -81,3 +81,5 @@ Terraform: `agent_api_enabled` (default true), `agent_engine_resource` (the comp
 Service map: module-level spans (`withModule` from lab-runtime) mark the internal modules agent-runtime, llm-gateway, policy and identity; each records only module name, status and duration, and outbound calls inside a module appear as edges from that module.
 
 The gateway and the ERP server read the caller's trace context with `readTraceparent` (lab-runtime), which prefers `x-0trust-traceparent` because Cloud Run rewrites `traceparent`.
+
+The MCP gateway emits a client span around its call to the ERP server (peer `zerotrust-mcp-erp-server`) and forwards its span id in `traceparent` and `x-0trust-traceparent`, so the service map shows gateway to ERP.

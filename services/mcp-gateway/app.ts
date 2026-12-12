@@ -2,7 +2,9 @@ import {
   buildOtlpLogPayload,
   buildOtlpTracePayload,
   parseOrCreateTraceparent,
+  randomHex,
   readTraceparent,
+  ROUTER_TRACEPARENT_HEADER,
   postOtlpPayload,
   type OtlpEnv,
   type StateStore
@@ -121,6 +123,16 @@ export function createMcpGatewayApp(options?: {
         'Content-Type': 'application/json',
         ...headers
       };
+      // Client span for the service map: the ERP server's span becomes its child. Cloud Run rewrites
+      // traceparent, so the same context also goes in x-0trust-traceparent.
+      const parent = /^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$/.exec(headers.traceparent ?? '');
+      const clientSpanId = parent ? randomHex(8) : '';
+      if (parent) {
+        outHeaders.traceparent = `00-${parent[1]}-${clientSpanId}-01`;
+        outHeaders[ROUTER_TRACEPARENT_HEADER] = outHeaders.traceparent;
+      }
+      const clientStartMs = Date.now();
+      const clientStartPerf = performance.now();
       if (idToken) {
         outHeaders['Authorization'] = `Bearer ${idToken}`;
       }
@@ -130,6 +142,26 @@ export function createMcpGatewayApp(options?: {
         body: JSON.stringify(rpcBody),
         signal: AbortSignal.timeout(5000)
       });
+      if (parent && env.OTLP_ENDPOINT) {
+        void postOtlpPayload(env, '/v1/traces', buildOtlpTracePayload({
+          serviceName,
+          environment: env.ENVIRONMENT,
+          scopeName: 'mcp-gateway',
+          traceId: parent[1],
+          spanId: clientSpanId,
+          parentSpanId: parent[2],
+          method: 'POST',
+          path: '/mcp-erp',
+          status: res.status,
+          latencyMs: Math.max(1, Math.round(performance.now() - clientStartPerf)),
+          sessionId: 'n/a',
+          redactionApplied: true,
+          startUnixNano: `${BigInt(clientStartMs) * 1_000_000n}`,
+          endUnixNano: `${BigInt(Date.now()) * 1_000_000n}`,
+          kind: 3,
+          peerService: 'zerotrust-mcp-erp-server'
+        }));
+      }
       return { response: res, erpSpanId: res.headers.get('x-mcp-server-span-id') || undefined };
     }
 
