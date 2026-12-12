@@ -36,6 +36,11 @@ export interface AgentRuntimeEnv extends BaseCloudRunEnv, LlmGatewayEnv {
   KMS_FAIL_CLOSED?: string;
   MCP_GATEWAY_URL?: string;
   MCP_ERP_SERVER_URL?: string;
+  /** J08 platform-native comparison (off unless AGENT_API_ENABLED=true). */
+  AGENT_API_ENABLED?: string;
+  AGENT_IDENTITY_ISSUER?: string;
+  AGENT_IDENTITY_AUDIENCE?: string;
+  AGENT_ENGINE_RESOURCE?: string;
 }
 
 let sharedInProcessGateway: ReturnType<typeof createMcpGatewayApp> | null = null;

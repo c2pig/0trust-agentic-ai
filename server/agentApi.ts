@@ -40,12 +40,7 @@ export function actionFor(tool: ToolName, args: { ticket?: string; mutated?: boo
   }
 }
 
-export interface AgentApiEnv extends AgentRuntimeEnv {
-  AGENT_API_ENABLED?: string;
-  AGENT_IDENTITY_ISSUER?: string;
-  AGENT_IDENTITY_AUDIENCE?: string;
-  AGENT_ENGINE_RESOURCE?: string;
-}
+export type AgentApiEnv = AgentRuntimeEnv;
 
 export function createVerifier(env: AgentApiEnv, fetchImpl?: typeof fetch): AgentIdentityVerifier | null {
   const { AGENT_IDENTITY_ISSUER: issuer, AGENT_IDENTITY_AUDIENCE: audience, AGENT_ENGINE_RESOURCE: resource } = env;
