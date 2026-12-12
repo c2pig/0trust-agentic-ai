@@ -58,6 +58,7 @@ export async function handleAgentApi(request: Request, env: AgentApiEnv, verifie
   const bearer = /^Bearer (.+)$/.exec(request.headers.get('authorization') ?? '')?.[1];
   if (!verifier) return json({ error: 'AGENT_IDENTITY_NOT_CONFIGURED' }, 503);
   const who = await verifier.verify(bearer);
+  if (!who.ok) console.warn(`agent-api: unattested workload (${who.reason})`);
   if (!who.ok) return json({ error: 'UNATTESTED_WORKLOAD', message: `Agent credential not verifiable (${who.reason}).` }, 401);
 
   const text = await request.text();
