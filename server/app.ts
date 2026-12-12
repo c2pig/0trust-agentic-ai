@@ -7,6 +7,7 @@ import type { AgentRuntimeEnv } from '../services/agent-runtime/orchestrator.ts'
 import { handleAgentApi } from './agentApi.ts';
 import { onRequestPost as invokePost } from './routes/invoke.ts';
 import { onRequestPost as killSwitchPost } from './routes/kill-switch.ts';
+import { onRequestPost as platformRunPost } from './routes/platform-run.ts';
 import { onRequestPost as policyPost } from './routes/policy.ts';
 import { onRequestPost as resetPost } from './routes/reset.ts';
 import { onRequestGet as stateGet } from './routes/state.ts';
@@ -40,6 +41,7 @@ export function createCloudRunApp(options?: {
       app.post('/api/agentic-ai/policy', wrap(policyPost));
       app.post('/api/agentic-ai/kill-switch', wrap(killSwitchPost));
       app.post('/api/agentic-ai/reset', wrap(resetPost));
+      app.post('/api/agentic-ai/platform-run', wrap(platformRunPost));
       // Agent-only MCP endpoint: outside /api/* on purpose (the agent holds no router secret). Off unless AGENT_API_ENABLED=true.
       app.all('/agent-api/*', wrap(({ request, env }) => handleAgentApi(request, env)));
     }

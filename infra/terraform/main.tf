@@ -435,3 +435,12 @@ resource "google_cloud_run_v2_service_iam_member" "deployer_run_developer_mcp_er
   role     = "roles/run.developer"
   member   = "serviceAccount:${var.deployer_service_account_email}"
 }
+
+# J08: lets the BFF call the comparison agent on Agent Runtime (aiplatform :query). Only when the agent API is on.
+resource "google_project_iam_member" "runtime_comparison_agent_caller" {
+  count = local.agent_real ? 1 : 0
+
+  project = var.gcp_project_id
+  role    = "roles/aiplatform.user"
+  member  = "serviceAccount:${module.cloud_run_lab.service_account_email}"
+}
