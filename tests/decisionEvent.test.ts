@@ -48,3 +48,18 @@ test('tool call event carries agent, tool, hop and the verdict, and no payload f
   assert.equal(e.schema_match, false);
   assert.ok(!('prompt' in e) && !('token' in e));
 });
+
+test('agent content keeps prompts and customer data, strips only credentials, and honours the off switch', async () => {
+  const { buildAgentContent, exportAgentContent } = await import('../services/telemetry/decisionEvent.ts');
+  const c = buildAgentContent({ sessionId: 's1', traceparent: base.traceparent, actorUser: 'sarah-chen', action: 'custom_chat_prompt', httpStatus: 200, outcomeCode: 'OK', prompt: 'Email jane@fincore.example the order. Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123', response: 'Done for CUST-1001', toolResult: { token: 'eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3OCJ9.c2lnbmF0dXJl' } });
+  assert.match(c.prompt, /jane@fincore\.example/);
+  assert.match(c.prompt, /Bearer \[token\]/);
+  assert.match(c.response, /CUST-1001/);
+  assert.match(String(c.tool_result), /\[jwt\]/);
+  const calls: string[] = [];
+  const f = (async (u: string) => { calls.push(u); return new Response('{}'); }) as unknown as typeof fetch;
+  await exportAgentContent(c, { K_SERVICE: 'x', OTLP_ENDPOINT: 'https://o.example/otlp', AGENT_CONTENT_CAPTURE: 'off' }, f);
+  assert.equal(calls.length, 0);
+  await exportAgentContent(c, { K_SERVICE: 'x', OTLP_ENDPOINT: 'https://o.example/otlp' }, f);
+  assert.equal(calls.length, 1);
+});

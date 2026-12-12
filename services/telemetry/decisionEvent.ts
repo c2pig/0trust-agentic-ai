@@ -117,3 +117,63 @@ export async function emitDecisionEvent(e: DecisionEvent, env: EmitEnv, log: (li
   log(JSON.stringify({ severity, message: `afi.event ${e.type} ${e.reason_code}`, afi_event: e }));
   await exportDecisionEvent(e, env, fetchImpl);
 }
+
+export interface AgentContent {
+  schema: 'agent.content/v1';
+  at: string;
+  lab: 'agentic-ai';
+  trace_id: string;
+  session_id: string;
+  actor_user: string;
+  action: string;
+  decision: string;
+  reason_code: string;
+  prompt: string;
+  response: string;
+  tool_result?: string;
+}
+
+/** Bearer tokens and JWTs are the only thing removed: they could grant access to whoever reads the log. Prompts and lab customer data are kept as sent. */
+export function stripCredentials(text: string): string {
+  return text
+    .replace(/Bearer\s+[A-Za-z0-9._~+\/=-]{16,}/gi, 'Bearer [token]')
+    .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/g, '[jwt]')
+    .replace(/\bpat_[A-Za-z0-9_-]{8,}/g, 'pat_[token]');
+}
+
+const clip = (v: unknown, n: number): string => {
+  const t = typeof v === 'string' ? v : v === undefined ? '' : JSON.stringify(v);
+  return stripCredentials(t).slice(0, n);
+};
+
+export function buildAgentContent(i: { sessionId: string; traceparent: string; actorUser: string; action: string; httpStatus: number; outcomeCode: string; prompt?: string; response?: string; toolResult?: unknown }): AgentContent {
+  const decision = i.httpStatus >= 500 ? 'error' : i.httpStatus >= 400 ? 'deny' : 'allow';
+  return {
+    schema: 'agent.content/v1', at: new Date().toISOString(), lab: 'agentic-ai', trace_id: i.traceparent.split('-')[1] ?? '', session_id: i.sessionId,
+    actor_user: i.actorUser, action: i.action, decision, reason_code: i.outcomeCode,
+    prompt: clip(i.prompt, 1000), response: clip(i.response, 2000), ...(i.toolResult === undefined ? {} : { tool_result: clip(i.toolResult, 4000) })
+  };
+}
+
+/** Prompts and responses to Grafana as one OTLP log. Capture is on unless AGENT_CONTENT_CAPTURE=off. Best effort, never throws. */
+export async function exportAgentContent(c: AgentContent, env: EmitEnv & { AGENT_CONTENT_CAPTURE?: string }, fetchImpl: typeof fetch = fetch): Promise<void> {
+  const endpoint = env.OTLP_ENDPOINT?.trim();
+  if (!endpoint || !env.K_SERVICE || env.AGENT_CONTENT_CAPTURE === 'off') return;
+  const t = `${Date.parse(c.at)}000000`;
+  const str = (key: string, v: string) => ({ key, value: { stringValue: v } });
+  const payload = {
+    resourceLogs: [{
+      resource: { attributes: [str('service.name', env.OTEL_SERVICE_NAME || 'zerotrust-lab-agentic-ai'), str('0trust.lab', c.lab), str('0trust.data_class', 'agent_content')] },
+      scopeLogs: [{ scope: { name: '0trust.agent.content', version: '1.0.0' }, logRecords: [{
+        timeUnixNano: t, observedTimeUnixNano: t, severityNumber: 9, severityText: 'INFO', traceId: c.trace_id,
+        body: { stringValue: JSON.stringify(c) }, attributes: [str('event.name', 'agent.content')]
+      }] }]
+    }]
+  };
+  const ms = Number(env.OTLP_FLUSH_TIMEOUT_MS ?? 2500);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), Number.isFinite(ms) && ms > 0 ? ms : 2500);
+  try {
+    await fetchImpl(`${endpoint.replace(/\/$/, '')}/v1/logs`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(env.OTLP_AUTH_HEADER ? { Authorization: env.OTLP_AUTH_HEADER } : {}) }, body: JSON.stringify(payload), signal: ctl.signal });
+  } catch { /* dropped */ } finally { clearTimeout(timer); }
+}
