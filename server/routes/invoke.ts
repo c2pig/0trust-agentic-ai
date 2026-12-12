@@ -1,5 +1,5 @@
 import { parseHardenedJsonRequest, parseOrCreateTraceparent } from '@c2pig/lab-runtime';
-import { buildDecisionEvent, emitDecisionEvent } from '../../services/telemetry/decisionEvent.ts';
+import { buildAgentContent, buildDecisionEvent, emitDecisionEvent, exportAgentContent } from '../../services/telemetry/decisionEvent.ts';
 import {
   AGENT_ACTIONS,
   AGENT_USERS,
@@ -62,6 +62,13 @@ export async function onRequestPost({
     buildDecisionEvent({ type: 'agent.invoke', system: 'agentic-ai', action: 'invoke', sessionId: parsed.sessionId, traceparent: trace.traceparent, httpStatus: result.httpStatus, outcomeCode: String((result as { outcomeCode?: string }).outcomeCode ?? 'OK') }),
     typeof process !== 'undefined' ? process.env : {}
   );
+  {
+    const r = result as { httpStatus: number; outcomeCode?: string; userPrompt?: string; assistantReply?: string; message?: string; payload?: unknown };
+    await exportAgentContent(
+      buildAgentContent({ sessionId: parsed.sessionId, traceparent: trace.traceparent, actorUser: String(userId), action: String(actionId ?? 'custom_chat_prompt'), httpStatus: r.httpStatus, outcomeCode: String(r.outcomeCode ?? 'OK'), prompt: r.userPrompt ?? (prompt || undefined), response: r.assistantReply ?? r.message, toolResult: r.payload }),
+      typeof process !== 'undefined' ? process.env : {}
+    );
+  }
   return Response.json(result, {
     status: result.httpStatus,
     headers: {
