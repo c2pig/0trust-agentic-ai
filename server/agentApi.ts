@@ -74,7 +74,8 @@ export async function handleAgentApi(request: Request, env: AgentApiEnv, verifie
   const params = (body.params ?? {}) as { name?: string; arguments?: { ticket?: string; mutated?: boolean; userId?: string } };
   const tool = MCP_TOOLS.find((t) => t.name === params.name);
   if (!tool) return rpcError(id, -32602, 'Unknown tool');
-  const sid = sanitizeSessionId(request.headers.get('x-session-id') || '');
+  const rawSid = request.headers.get('x-session-id') || '';
+  const sid = rawSid ? sanitizeSessionId(rawSid) : '';
   if (!sid) return rpcError(id, -32001, 'Missing session', 400);
   const userId = (params.arguments?.userId ?? 'devon.park') as AgentUserId;
   if (!(userId in AGENT_USERS)) return rpcError(id, -32602, 'Unknown user');
