@@ -1161,3 +1161,10 @@
     animation: none;
   }
 }
+
+.agentic-platform-compare { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--border, #d0d7de); border-radius: 8px; }
+.agentic-platform-compare summary { cursor: pointer; font-weight: 600; }
+.agentic-platform-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+.agentic-platform-table th, .agentic-platform-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border, #d0d7de); }
+.agentic-platform-table .is-blocked { color: #b42318; font-weight: 600; }
+.agentic-platform-table .is-allowed { color: #067647; font-weight: 600; }

@@ -28,6 +28,7 @@ import {
   type ControlPlaneTab
 } from '../components/agentic-ai/McpGatewayControlPlane.tsx';
 import { buildMissionCards, MissionBar } from '../components/agentic-ai/MissionBar.tsx';
+import { PlatformCompare } from '../components/agentic-ai/PlatformCompare.tsx';
 import { GuidedMode, type GuidedResult } from '../components/agentic-ai/GuidedMode.tsx';
 import {
   GUIDED_MISSIONS,
@@ -629,6 +630,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
       ) : (
         <>
       <MissionBar missionAudit={state.missionAudit} latched={latchedAssertions} />
+      <PlatformCompare sessionId={sessionId} />
 
       {located && (
         <div className="agentic-located-banner" role="status">
