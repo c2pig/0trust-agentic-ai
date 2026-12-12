@@ -33,6 +33,7 @@ import { GuidedMode, type GuidedResult } from '../components/agentic-ai/GuidedMo
 import {
   GUIDED_MISSIONS,
   newlyDone,
+  requestFailedResult,
   type GuidedStep
 } from '../guided/guidedMissions.ts';
 import { hasSeenTour, startLabTour, type LabMode } from '../guided/labTour.ts';
@@ -365,6 +366,7 @@ export const AgenticAiGatewayPage: React.FC = () => {
     if (!mission) return;
     let result: Omit<GuidedResult, 'stepId' | 'missionId'> | null = null;
     const run = step.run;
+    try {
     if (run.type === 'policy') {
       for (const [key, value] of Object.entries(run.patch)) {
         await handleTogglePolicy(key as keyof GuardrailPolicies, value as boolean);
@@ -386,7 +388,12 @@ export const AgenticAiGatewayPage: React.FC = () => {
           tone: data.event?.decision === 'BLOCKED' ? 'block' : 'ok',
           text: data.assistantReply || data.message
         };
+      } else {
+        result = requestFailedResult();
       }
+    }
+    } catch (err) {
+      result = requestFailedResult(err);
     }
     if (result) {
       const full = { ...result, stepId: step.id, missionId: mission.id };

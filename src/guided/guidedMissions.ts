@@ -294,3 +294,22 @@ export function newlyDone(mission: GuidedMission, state: GatewaySessionState, co
 export function missionVerified(mission: GuidedMission, completed: ReadonlySet<string>): boolean {
   return mission.steps.every((step) => completed.has(step.id));
 }
+
+export type GuidedTone = 'ok' | 'block' | 'error';
+
+/** Heading shown next to the result code. A refusal is a success for steps that expect one. */
+export function toneLabel(tone: GuidedTone): string {
+  if (tone === 'block') return 'Blocked, as intended';
+  if (tone === 'error') return 'Request failed, nothing was decided';
+  return 'Allowed';
+}
+
+/** Result for a click whose request never produced a usable answer, so the visitor sees it instead of a dead button. */
+export function requestFailedResult(error?: unknown): { code: string; tone: GuidedTone; text: string } {
+  const detail = error instanceof Error && error.message ? ` (${error.message})` : '';
+  return {
+    code: 'REQUEST_FAILED',
+    tone: 'error',
+    text: `The lab did not answer this request${detail}. Your progress is kept. Try the step again, and if it repeats, reload the page or restart the mission.`
+  };
+}

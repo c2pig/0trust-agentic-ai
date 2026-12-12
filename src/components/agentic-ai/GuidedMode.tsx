@@ -3,6 +3,8 @@ import { ArrowRight, Check, ChevronDown, Compass, ExternalLink } from 'lucide-re
 import {
   currentStep,
   missionVerified,
+  toneLabel,
+  type GuidedTone,
   type GuidedMission,
   type GuidedStep
 } from '../../guided/guidedMissions.ts';
@@ -11,7 +13,7 @@ export interface GuidedResult {
   stepId: string;
   missionId: string;
   code: string;
-  tone: 'ok' | 'block';
+  tone: GuidedTone;
   text: string;
 }
 
@@ -192,7 +194,7 @@ export const GuidedMode: React.FC<GuidedModeProps> = ({
                             <div className={`guided-result is-${past.tone}`}>
                               <div className="guided-result-head">
                                 <span className="guided-result-code">{past.code}</span>
-                                <span>{past.tone === 'block' ? 'Blocked, as intended' : 'Allowed'}</span>
+                                <span>{toneLabel(past.tone)}</span>
                               </div>
                               <div>{past.text}</div>
                             </div>
@@ -250,7 +252,7 @@ export const GuidedMode: React.FC<GuidedModeProps> = ({
                 <div className={`guided-result is-${result.tone}`} id="tour-result" aria-live="polite">
                   <div className="guided-result-head">
                     <span className="guided-result-code">{result.code}</span>
-                    <span>{result.tone === 'block' ? 'Blocked, as intended' : 'Allowed'}</span>
+                    <span>{toneLabel(result.tone)}</span>
                   </div>
                   <div>{result.text}</div>
                 </div>
