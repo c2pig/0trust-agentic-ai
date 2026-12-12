@@ -68,3 +68,8 @@ On Cloud Run the main decision route writes one `afi.event/v1` JSON line to stdo
 ## Telemetry to Grafana
 The MCP gateway sends one `afi.event/v1` decision event (`type: tool.call`) per tool call over OTLP. The invoke route also sends one `agent.content/v1` log per invoke (prompt, response and tool result as sent; bearer tokens and JWTs are stripped). Set `AGENT_CONTENT_CAPTURE=off` to stop content capture. Both are best effort and never fail a request.
 Decision events carry the requested action id (for example check_order_obo) in `action`, so dashboards can break decisions down by what the agent was asked to do.
+
+## Platform-native comparison (J08, optional, off by default)
+
+A small agent on Vertex AI Agent Runtime (`agent/wb1_agent.py`, own Agent Identity, min instances 0) calls `/agent-api/mcp` on this service. Its outbound calls go through the shared egress Agent Gateway governed by `managed-infrastructure` `stacks/envs/prod/gcp/agent-platform` (registry entries `wb1-mcp`, `wb1-origin`). The platform layer answers "may this agent call this endpoint"; our MCP gateway then runs the same seven planes as the in-app buttons (OBO, schema pinning, kill switch, OPA, DLP), so the visitor sees which layer blocked what. `/agent-api/mcp` is outside `/api/*`, off unless `AGENT_API_ENABLED=true`, and fails closed: the agent's Agent Identity ID token (`services/identity/agentIdentity.ts`: STS issuer, own JWKS, SPIFFE id allow list from `AGENT_ENGINE_RESOURCE`, 5 minute age cap) is checked before any session is read. `docs/mcp-toolspec.json` mirrors `MCP_TOOLS`. Env: `AGENT_API_ENABLED`, `AGENT_IDENTITY_ISSUER`, `AGENT_IDENTITY_AUDIENCE`, `AGENT_ENGINE_RESOURCE`. The existing four missions and endpoints are unchanged.
+
