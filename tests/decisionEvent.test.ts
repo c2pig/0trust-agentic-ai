@@ -37,3 +37,14 @@ test('exports one OTLP log to Grafana when configured, never throws when the exp
   await emitDecisionEvent(e, { K_SERVICE: 'x' }, (l) => none.push(l), (async () => { throw new Error('should not be called'); }) as unknown as typeof fetch);
   assert.equal(none.length, 1);
 });
+
+test('tool call event carries agent, tool, hop and the verdict, and no payload fields', async () => {
+  const { buildToolCallEvent } = await import('../services/telemetry/decisionEvent.ts');
+  const e = buildToolCallEvent({ sessionId: 's1', traceparent: base.traceparent, httpStatus: 409, outcomeCode: 'TOOL_SCHEMA_DRIFT', agentId: 'spiffe://fincore.internal/agent/fincore-assistant', actorUser: 'sarah-chen', tool: 'export_customers', serverId: 'fincore-erp-mcp', hop: 3, tokenType: 'OBO_JWT', schemaMatch: false, dlpTriggered: false, loopBreaker: false, latencyMs: 12 });
+  assert.equal(e.type, 'tool.call');
+  assert.equal(e.decision, 'deny');
+  assert.equal(e.tool, 'export_customers');
+  assert.equal(e.hop, 3);
+  assert.equal(e.schema_match, false);
+  assert.ok(!('prompt' in e) && !('token' in e));
+});
