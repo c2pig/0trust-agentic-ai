@@ -76,7 +76,9 @@ export class AgentIdentityVerifier {
       if (nowSec - claims.iat > this.o.maxAgeSec + this.o.skewSec) return { ok: false, reason: 'TOKEN_TOO_OLD' };
       const sub = String(claims.sub || '');
       return this.o.allowedSpiffeIds.includes(sub) ? { ok: true, spiffeId: sub } : { ok: false, reason: 'UNKNOWN_SPIFFE_ID' };
-    } catch {
+    } catch (e) {
+      // Name and message only, never the credential: tells a JWKS fetch failure apart from a key import failure.
+      console.warn(`agent-identity: verify error (${(e as Error)?.name}: ${String((e as Error)?.message).slice(0, 160)})`);
       return { ok: false, reason: 'VERIFY_ERROR' };
     }
   }
