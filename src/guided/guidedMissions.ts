@@ -297,11 +297,15 @@ export function missionVerified(mission: GuidedMission, completed: ReadonlySet<s
 
 export type GuidedTone = 'ok' | 'block' | 'error';
 
-/** Heading shown next to the result code. A refusal is a success for steps that expect one. */
-export function toneLabel(tone: GuidedTone): string {
-  if (tone === 'block') return 'Blocked, as intended';
+/**
+ * Heading shown next to the result code. The lab's own message follows it as the reason, so a refusal reads
+ * "Refused, as expected, because ..." instead of a bare "Blocked". An error never claims to be expected.
+ */
+export function toneLabel(tone: GuidedTone, hasReason = true): string {
+  const because = hasReason ? ', because' : '';
+  if (tone === 'block') return `Refused, as expected${because}`;
   if (tone === 'error') return 'Request failed, nothing was decided';
-  return 'Allowed';
+  return `Allowed${because}`;
 }
 
 /** Result for a click whose request never produced a usable answer, so the visitor sees it instead of a dead button. */

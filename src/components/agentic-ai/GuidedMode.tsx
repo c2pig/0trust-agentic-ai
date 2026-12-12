@@ -194,7 +194,7 @@ export const GuidedMode: React.FC<GuidedModeProps> = ({
                             <div className={`guided-result is-${past.tone}`}>
                               <div className="guided-result-head">
                                 <span className="guided-result-code">{past.code}</span>
-                                <span>{toneLabel(past.tone)}</span>
+                                <span>{toneLabel(past.tone, Boolean(past.text))}</span>
                               </div>
                               <div>{past.text}</div>
                             </div>
@@ -252,7 +252,7 @@ export const GuidedMode: React.FC<GuidedModeProps> = ({
                 <div className={`guided-result is-${result.tone}`} id="tour-result" role={result.tone === 'error' ? 'alert' : undefined} aria-live={result.tone === 'error' ? 'assertive' : 'polite'}>
                   <div className="guided-result-head">
                     <span className="guided-result-code">{result.code}</span>
-                    <span>{toneLabel(result.tone)}</span>
+                    <span>{toneLabel(result.tone, Boolean(result.text))}</span>
                   </div>
                   <div>{result.text}</div>
                 </div>
@@ -275,7 +275,7 @@ export const GuidedMode: React.FC<GuidedModeProps> = ({
 
               <div className="guided-quiet">
                 <span>
-                  <b>Not needed for this mission:</b> {mission.quiet} Switch to Free-style any time to use everything.
+                  <b>Not part of this mission:</b> {mission.quiet} They stay available: open Free-style to try them.
                 </span>
                 {!verified && (
                   <button type="button" className="guided-link" disabled={busy} onClick={onRestartMission}>
