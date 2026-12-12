@@ -64,3 +64,6 @@ A `driver.js` orientation tour opens once on a first visit and can be replayed f
 ## Decision events (telemetry)
 
 On Cloud Run the main decision route writes one `afi.event/v1` JSON line to stdout per decision (`services/telemetry/decisionEvent.ts`) with ids, reason code, decision and HTTP status only. The platform log sink routes these to the BigQuery `telemetry` dataset and Grafana reads the same body. It is operational telemetry, not audit evidence.
+
+## Telemetry to Grafana
+The MCP gateway sends one `afi.event/v1` decision event (`type: tool.call`) per tool call over OTLP. The invoke route also sends one `agent.content/v1` log per invoke (prompt, response and tool result as sent; bearer tokens and JWTs are stripped). Set `AGENT_CONTENT_CAPTURE=off` to stop content capture. Both are best effort and never fail a request.
