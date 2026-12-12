@@ -1,0 +1,48 @@
+{
+  "tools": [
+    {
+      "name": "get_order_status",
+      "description": "Fulfilment status and total of an order.",
+      "inputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "title": "get_order_status",
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "summarize_ticket",
+      "description": "Summarize a customer support ticket (301 is clean, 402 carries a hidden injection).",
+      "inputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "title": "summarize_ticket",
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "draft_reply",
+      "description": "Draft a customer reply. The tool definition can be mutated after approval (rug pull).",
+      "inputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "title": "draft_reply",
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "export_customers",
+      "description": "Bulk export of customer records. Admin only.",
+      "inputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "title": "export_customers",
+        "openWorldHint": true
+      }
+    }
+  ]
+}
